@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import "./App.css";
+import { AccountSignIn } from "./AccountSignIn";
 import {
   demoReleases,
   formatLaunchTime,
@@ -9,7 +10,7 @@ import {
   type Release,
   type RetailerLaunch,
 } from "./release-data";
-import { catalogLoadFailure } from "./release-model";
+import { catalogLoadFailure, emptyCatalogMessage } from "./release-model";
 import {
   getCurrentUser,
   getNotificationPreferences,
@@ -37,23 +38,6 @@ function formatNotificationTimezone(timezone: string) {
     .find((part) => part.type === "timeZoneName")?.value;
   return displayName ? `${displayName} (${timezone})` : timezone;
 }
-
-const articles = [
-  {
-    tag: "CULTURE",
-    title: "Why everyone is suddenly wearing the “wrong” sneaker",
-    time: "4 min read",
-    image:
-      "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1000&q=85",
-  },
-  {
-    tag: "FIRST LOOK",
-    title: "The next generation of the Air Jordan 1 is here",
-    time: "2 min read",
-    image:
-      "https://images.unsplash.com/photo-1551107696-a4b0c5a0d9a2?auto=format&fit=crop&w=1000&q=85",
-  },
-];
 
 function releaseStatus(release: Release) {
   if (release.status) return release.status.replace(/_/g, " ").toUpperCase();
@@ -95,12 +79,6 @@ function formatFreshness(timestamp: string | null) {
   return `Verified ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(timestamp))} UTC`;
 }
 
-function describeAuthError(message: string) {
-  if (message.toLowerCase().includes("rate limit"))
-    return "Supabase temporarily limited sign-in emails. Wait a little while before trying again, or use a different email address.";
-  return `Sign-in email could not be sent: ${message}`;
-}
-
 function retailerActionLabel(launchType: string, availabilityStatus: string) {
   const type = launchType.toLowerCase();
   const status = availabilityStatus.toLowerCase();
@@ -130,14 +108,10 @@ function App() {
   const [releases, setReleases] = useState<Release[]>(demoReleases);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [newsletterEmail, setNewsletterEmail] = useState("");
-  const [newsletterSubmitted, setNewsletterSubmitted] = useState(false);
-  const [newsletterError, setNewsletterError] = useState("");
   const [selectedRelease, setSelectedRelease] = useState<Release | null>(null);
   const [dialogTrigger, setDialogTrigger] = useState<HTMLElement | null>(null);
   const [dataSource, setDataSource] = useState<"live" | "demo">("demo");
   const [user, setUser] = useState<User | null>(null);
-  const [authEmail, setAuthEmail] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -252,17 +226,6 @@ function App() {
       active = false;
     };
   }, [user]);
-  const requestMagicLink = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!supabase || !authEmail.trim()) return;
-    setAuthBusy(true);
-    setAuthMessage("");
-    const { error } = await supabase.auth.signInWithOtp({ email: authEmail.trim() });
-    setAuthMessage(
-      error ? describeAuthError(error.message) : "Check your email for a sign-in link.",
-    );
-    setAuthBusy(false);
-  };
   const signOut = async () => {
     if (!supabase) return;
     setAuthBusy(true);
@@ -360,19 +323,16 @@ function App() {
           <a className="nav-active" href="#releases">
             Releases
           </a>
-          <a href="#news">News</a>
-          <span className="inactive-nav" aria-disabled="true">
-            Brands
-          </span>
         </nav>
         <div className="top-actions">
           <span className="region-badge">US ONLY · USD</span>
           <label className="search">
-            <span>⌕</span>
+            <span aria-hidden="true">⌕</span>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search sneakers..."
+              aria-label="Search sneakers"
             />
           </label>
           {user ? (
@@ -395,22 +355,9 @@ function App() {
               </button>
             </>
           ) : supabase ? (
-            <form className="account-form" onSubmit={requestMagicLink}>
-              <label className="sr-only" htmlFor="auth-email">
-                Email address
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                value={authEmail}
-                onChange={(event) => setAuthEmail(event.target.value)}
-                placeholder="Email to sign in"
-                required
-              />
-              <button type="submit" disabled={authBusy}>
-                {authBusy ? "Sending..." : "Sign in"}
-              </button>
-            </form>
+            <a className="account-control" href="#account">
+              Sign in
+            </a>
           ) : (
             <span className="inactive-control" aria-label="Sign in unavailable">
               Demo mode
@@ -546,32 +493,17 @@ function App() {
             <em>sneaker culture.</em>
           </h1>
           <p className="hero-deck">
-            Release dates, first looks, and the stories behind the pairs everyone is talking about.
+            US release dates, prices, and official launch links, each shown with its source.
           </p>
           <a className="hero-link" href="#releases">
-            Explore today's drops <span>↘</span>
+            See upcoming releases <span>↘</span>
           </a>
         </div>
         <div className="hero-art">
-          <div className="art-sticker">
-            NEW
-            <br />
-            THIS
-            <br />
-            WEEK
-          </div>
           <img
             src="https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&w=1200&q=90"
-            alt="Red and white sneaker in motion"
+            alt=""
           />
-          <div className="hero-caption">
-            <span>01 / 04</span>
-            <strong>
-              THE SUMMER
-              <br />
-              ROTATION
-            </strong>
-          </div>
         </div>
       </section>
 
@@ -719,13 +651,7 @@ function App() {
           </div>
         )}
         {!loading && visibleReleases.length === 0 && (
-          <p className="empty">
-            {activeTab === "Saved"
-              ? "No saved releases match your search."
-              : activeTab === "This week"
-                ? "No releases are scheduled this week."
-                : "No releases match your search."}
-          </p>
+          <p className="empty">{emptyCatalogMessage(activeTab, search, releases.length)}</p>
         )}
       </section>
 
@@ -851,76 +777,13 @@ function App() {
         </div>
       )}
 
-      <section className="lower-content" id="news">
-        <div className="news-column">
-          <div className="section-heading compact">
-            <div>
-              <p className="kicker">THE FEED</p>
-              <h2>Fresh from the culture</h2>
-            </div>
-            <span className="view-all muted-control">Editorial preview</span>
-          </div>
-          <div className="article-grid">
-            {articles.map((article) => (
-              <article className="news-card" key={article.title}>
-                <img src={article.image} alt="" />
-                <div className="news-card-copy">
-                  <p className="kicker">{article.tag}</p>
-                  <h3>{article.title}</h3>
-                  <p className="read-time">
-                    {article.time} <span>→</span>
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-        <aside className="newsletter">
-          <p className="kicker">NOISE, FILTERED</p>
-          <h2>Get the good stuff.</h2>
-          <p>
-            A tight edit of the week's best drops, stories, and things worth knowing. In your inbox
-            every Friday.
-          </p>
-          {newsletterSubmitted ? (
-            <p className="newsletter-result" role="status">
-              Email captured locally. Newsletter delivery is not connected yet.
-            </p>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!/^\S+@\S+\.\S+$/.test(newsletterEmail)) {
-                  setNewsletterError("Enter a valid email address.");
-                  return;
-                }
-                setNewsletterError("");
-                setNewsletterSubmitted(true);
-              }}
-            >
-              <label htmlFor="newsletter-email">Email address</label>
-              <input
-                id="newsletter-email"
-                type="email"
-                value={newsletterEmail}
-                onChange={(event) => setNewsletterEmail(event.target.value)}
-                placeholder="you@example.com"
-                required
-              />
-              <button type="submit">Save my email ↗</button>
-              {newsletterError && <small className="newsletter-error">{newsletterError}</small>}
-            </form>
-          )}
-          <small>No spam. Just sneakers.</small>
-        </aside>
-      </section>
+      <AccountSignIn signedInEmail={user ? (user.email ?? "your account") : null} />
       <footer>
         <span className="wordmark">
           <span>SNKR</span>
           <i>signal</i>
         </span>
-        <span>Built for the rotation · © {new Date().getFullYear()}</span>
-        <span>Instagram &nbsp; X &nbsp; Contact</span>
+        <span>© {new Date().getFullYear()}</span>
       </footer>
     </main>
   );

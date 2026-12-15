@@ -46,7 +46,7 @@ bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
 ## Code map
 
 - `src/Root.tsx`, `src/routes.ts`: serve the release desk at `/editor` and the app everywhere else.
-- `src/App.tsx`: the whole public UI in one component.
+- `src/App.tsx`: the public UI. `src/AccountSignIn.tsx`: its only email form.
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).
 - `src/release-data.ts`: `Release` types, `demoReleases`, `toRelease()`, `loadReleases()`.
@@ -114,7 +114,9 @@ As of 2026-12-15:
   locally in a browser, not yet on the hosted project.
 - The last three migrations have not been applied to the hosted project from here. Check its migration
   history first, then apply them together.
-- Next: public-site phone and content fixes, then the hosted rollout. See the backlog.
+- The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
+  small coral text, and keep buttons at least 44px tall.
+- Next: separate past from upcoming releases, then the hosted rollout. See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. Billing is not started.

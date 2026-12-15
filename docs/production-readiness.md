@@ -214,7 +214,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [x] `docs/editor-workflow-test.sql` passes: create, Tier 1 source, review, publish, correct, and archive with audit rows; regular users, users without a profile, and anonymous visitors are refused; AI-only releases cannot be published.
 - [x] `supabase/tests/editorial-live-read.test.ts` passes: a release published by a signed-in editor loads through `loadReleases()` as live, then disappears when archived.
 - [x] The `/editor` release desk passes a browser run at 1280px and 375px: emailed sign-in link (local mailbox), draft, review, publish, correct, archive, and refusal of a non-editor.
-- [x] `bash scripts/test-db.sh` runs every database check above. The CI `database` job uses the same script; its first GitHub run is pending.
+- [x] `bash scripts/test-db.sh` runs every database check above. The CI `database` job uses the same script and passed on GitHub on 2026-12-15.
 
 **Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
 
