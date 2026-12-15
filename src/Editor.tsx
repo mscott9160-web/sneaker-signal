@@ -3,7 +3,7 @@ import "./Editor.css";
 import { checkIsEditor, loadEditorData, type EditorData } from "./editor-api";
 import { EditorRelease, type RunAction } from "./EditorRelease";
 import { filterFor, humanize, type EditorFilter } from "./editor-model";
-import { editorPath } from "./routes";
+import { routePaths } from "./routes";
 import { supabase } from "./supabase-client";
 
 type Access = "loading" | "signed-out" | "denied" | "editor" | "error";
@@ -101,7 +101,7 @@ function SignIn() {
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        emailRedirectTo: `${window.location.origin}${editorPath}`,
+        emailRedirectTo: `${window.location.origin}${routePaths.editor}`,
         shouldCreateUser: false,
       },
     });

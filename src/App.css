@@ -1025,3 +1025,22 @@ a.account-control {
     transition: none;
   }
 }
+
+/* Footer links */
+footer .wordmark {
+  color: var(--ink);
+}
+.footer-links {
+  display: flex;
+  gap: 22px;
+}
+.footer-links a,
+footer .wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer-links a {
+  color: var(--ink);
+  font-size: 14px;
+}
