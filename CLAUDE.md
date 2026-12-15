@@ -20,7 +20,8 @@ npm test              # vitest run
 npm run build         # tsc -b && vite build
 ```
 
-CI (`.github/workflows/ci.yml`) runs exactly these four. Run `npm run format` before committing;
+CI (`.github/workflows/ci.yml`) runs these four, plus a `database` job that runs
+`scripts/test-db.sh` against a local Supabase stack. Run `npm run format` before committing;
 CI fails on formatting.
 
 Local database only, and requires Docker Desktop:
@@ -29,6 +30,7 @@ Local database only, and requires Docker Desktop:
 npx supabase start
 npx supabase db lint
 npx supabase db reset   # never with --linked
+bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
 ```
 
 ## Conventions
@@ -43,15 +45,17 @@ npx supabase db reset   # never with --linked
 
 ## Code map
 
-- `src/App.tsx`: the whole UI in one component.
+- `src/Root.tsx`, `src/routes.ts`: serve the release desk at `/editor` and the app everywhere else.
+- `src/App.tsx`: the whole public UI in one component.
+- `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
+  (database calls), `src/editor-model.ts` (pure logic).
 - `src/release-data.ts`: `Release` types, `demoReleases`, `toRelease()`, `loadReleases()`.
 - `src/release-model.ts`: filtering and verified-status rules.
 - `src/supabase-client.ts`: client, auth, saved releases, notification preferences.
 - `supabase/migrations/`: schema, seeds, grants, RLS, reminder claims, `public.app_role`.
 - `supabase/functions/send-release-reminders/`: `index.ts` handler, with pure logic in `policy.ts`
   and `reminder.ts`.
-- `supabase/tests/`: opt-in end-to-end test. It is skipped unless `LOCAL_SUPABASE_URL`,
-  `LOCAL_SUPABASE_ANON_KEY`, and `LOCAL_SUPABASE_SERVICE_KEY` are set from `npx supabase status`.
+- `supabase/tests/`: opt-in end-to-end test. `npm test` skips it; `scripts/test-db.sh` runs it.
 
 ## Docs
 
@@ -97,6 +101,8 @@ Source tiers, where the higher tier wins on factual fields:
   `supabase secrets set`, or any SQL against the hosted project.
 - Never set `DRY_RUN=false` or do anything that could send email.
 - Work on a branch. Ask before pushing, opening a PR, or committing to `main`.
+- `npm run dev` uses the hosted project from `.env`. For local testing, set `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_ANON_KEY` in the environment to the local stack's values.
 - Ask before anything destructive or external.
 
 ## Current status / next slice
@@ -104,11 +110,11 @@ Source tiers, where the higher tier wins on factual fields:
 As of 2026-12-15:
 
 - Lint, format, tests, and build pass. Local migrations, `db lint`, and all SQL tests pass.
-- The editorial path (save, source, retailer, review, publish, archive) works in the database. There
-  is no editor screen yet.
+- Editors can save, source, review, publish, correct, and archive releases at `/editor`. Tested
+  locally in a browser, not yet on the hosted project.
 - The last three migrations have not been applied to the hosted project from here. Check its migration
   history first, then apply them together.
-- Next: an editor screen, SQL tests in CI, then the hosted rollout. See the backlog.
+- Next: public-site phone and content fixes, then the hosted rollout. See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. Billing is not started.

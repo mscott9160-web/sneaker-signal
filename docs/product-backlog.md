@@ -12,12 +12,12 @@
 | Release model and trust rules | Foundation complete | Release, retailer, source, verification, audit, price, and timezone requirements are documented and represented in Supabase migrations. |
 | Catalog UI | Prototype | React/Vite experience supports browsing, search, filters, saved-mode behavior, date/time formatting, status labels, and demo provenance. Replace demo fallback with approved live records. |
 | Live catalog read path | Partial | Proven on the local stack: a release published by an editor loads through `loadReleases()` as live for a signed-out visitor. Request errors, thrown requests, and unmappable rows fall back to the labeled demo catalog; an empty live catalog stays live and empty. Hosted validation and real published data remain. |
-| Editorial workflow | Partial | Releases: create, correct, attach source, set retailer link, review, publish, and archive run through editor-only database functions with audit rows (`202612150001`), authorization-tested in `docs/editor-workflow-test.sql`. An editor screen, article workflow, and hosted rollout remain. |
+| Editorial workflow | Partial | Releases: create, correct, attach source, set retailer link, review, publish, and archive run through editor-only database functions with audit rows (`202612150001`), authorization-tested in `docs/editor-workflow-test.sql`. The `/editor` release desk drives that path and was checked in a browser at desktop and phone sizes against the local stack. Article workflow, brand/retailer management, and hosted rollout remain. |
 | Saved releases and preferences | Contract only | Database access grants and TypeScript contracts exist; authenticated UI persistence and end-to-end RLS validation remain open. |
 | Reminder function | Implementation present | Secret-gated Edge Function, eligibility policy, claims, retries, dead-letter handling, and `DRY_RUN` behavior are present. Deployment and integration evidence are still required. |
 | Email production | Not ready | Resend configuration, sender/domain verification, scheduler, provider events, unsubscribe behavior, and live delivery evidence are outstanding. |
 | Billing / Plus | Not started | Stripe Checkout, Customer Portal, webhook reconciliation, entitlement state, and paid acceptance checks remain open. |
-| Automated quality | Partial | Vitest covers release mapping, live/demo labeling, model, and client contracts. Local SQL tests cover schema, grants, RLS isolation, claim leases, and the editorial workflow. Database tests do not run in CI yet. Function integration, ingestion, email, unsubscribe, and retailer-link tests remain. |
+| Automated quality | Partial | Vitest covers release mapping, live/demo labeling, model, and client contracts. Local SQL tests cover schema, grants, RLS isolation, claim leases, and the editorial workflow. The CI `database` job runs them plus an end-to-end publish/read test; its commands pass locally, and its first GitHub run is pending. Function integration, ingestion, email, unsubscribe, and retailer-link tests remain. |
 
 ## Completed Milestones
 
@@ -141,7 +141,7 @@
 ## Explicit Blockers
 
 1. **The hosted project has not been validated.** Local validation is unblocked and passing as of 2026-12-15. Migrations `202611130001`, `202611130002`, and `202612150001` have not been applied to the hosted project from this branch and must roll out together; check its migration history first.
-2. **Editors have no screen for the workflow.** The protected database path is proven locally, but publishing currently requires calling the functions directly.
+2. **The public site needs phone and content fixes.** At 375px the header crowds and clips the sign-in button, release-card text is very small, hero caption text is hard to read, and an empty catalog says "No releases match your search." News articles, footer links, and the newsletter form are placeholders.
 3. **The UI can still fall back to demo releases.** Live catalog configuration, approved seed data, and an end-to-end live read check are required before production catalog claims.
 4. **Authenticated save and preference workflows are not end-to-end proven.** Contracts and grants exist, but browser flows, RLS isolation, and persistence across sessions/devices remain open.
 5. **Reminder function appears unable to select any release.** `index.ts` checks `editorial_status` and `status` through `isEligibleRelease()` but does not select either column, so every candidate would be skipped. Found by code review, not yet reproduced; fix before Gate B.
@@ -156,9 +156,9 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 
 **Slice: let an editor publish real releases on the hosted project (rest of SS-002, SS-003, SS-010).**
 
-1. Run the three SQL tests in CI so migrations cannot regress.
-2. Add a protected editor screen that calls the `editor_*` functions. `origin/claude/ecstatic-edison-el53ee` has an `/editor` page to adapt; its functions have different signatures.
-3. With operator approval, back up the hosted project, apply the three pending migrations together, and assign one editor.
+1. Push the branch and confirm both CI jobs pass on GitHub.
+2. Fix the public site's phone layout, empty state, and placeholder content. `origin/claude/ecstatic-edison-el53ee` has related changes to review.
+3. With operator approval: check the hosted migration history, back up the project, apply the three pending migrations together, add the site's `/editor` URL to the Supabase Auth redirect allow list, and assign one editor.
 4. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
 5. Confirm the deployed app labels those releases as live.
 

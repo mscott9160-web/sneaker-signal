@@ -189,7 +189,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [ ] Create development and production Supabase projects.
 - [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Passes locally as of 2026-12-15, including indexes and triggers. Still open: the hosted development run.)
 - [x] Replace the editor boolean with the `public.app_role` enum before inviting additional staff; only the `editor` role receives protected editorial policies, and profile self-updates cannot change roles.
-- [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles. (Releases: done in `202612150001` and tested locally. Articles: still open.)
+- [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles. (Releases: done in `202612150001` with the `/editor` release desk, tested locally. Articles: still open.)
 - [ ] Add article records with author, category, source, publication status, published timestamp, and correction history.
 - [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production. (`202611130002` archives the prototype seeds; not yet applied to the hosted project.)
 - [x] Add `docs/migration-smoke-test.sql`, `docs/rls-behavior-test.sql`, and `docs/editor-workflow-test.sql`; run all three after `npx supabase db reset` against the isolated local database or hosted development project.
@@ -213,6 +213,8 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [x] `docs/rls-behavior-test.sql` passes: anonymous catalog reads, user isolation, blocked self-promotion to editor, and reminder claim leases with bounded attempts.
 - [x] `docs/editor-workflow-test.sql` passes: create, Tier 1 source, review, publish, correct, and archive with audit rows; regular users, users without a profile, and anonymous visitors are refused; AI-only releases cannot be published.
 - [x] `supabase/tests/editorial-live-read.test.ts` passes: a release published by a signed-in editor loads through `loadReleases()` as live, then disappears when archived.
+- [x] The `/editor` release desk passes a browser run at 1280px and 375px: emailed sign-in link (local mailbox), draft, review, publish, correct, archive, and refusal of a non-editor.
+- [x] `bash scripts/test-db.sh` runs every database check above. The CI `database` job uses the same script; its first GitHub run is pending.
 
 **Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
 
@@ -221,6 +223,8 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 **Status:** Open. Migrations `202611130001`, `202611130002`, and `202612150001` have not been applied to the hosted project from this branch, and none of the checks above have run there. Its actual migration history has not been checked; do that first with `npx supabase migration list`.
 
 Apply them together. `202611130001` makes the catalog readable to anonymous visitors, and `202611130002` archives four seeded demo records that would otherwise appear as verified live data. The hosted catalog will then be empty until an editor publishes real releases.
+
+Editors sign in by emailed link, so add the deployed `/editor` URL to the redirect allow list in Supabase Auth. Assign the first editor by setting `profiles.role` to `editor` as an administrator; users cannot change their own role.
 
 ## Completion Rule
 
