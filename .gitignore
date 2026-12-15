@@ -28,3 +28,4 @@ dist-ssr
 
 # Supabase CLI local state (contains the linked project ref)
 supabase/.temp/
+supabase/.branches/
