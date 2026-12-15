@@ -10,7 +10,16 @@ import {
   type Release,
   type RetailerLaunch,
 } from "./release-data";
-import { catalogLoadFailure, emptyCatalogMessage } from "./release-model";
+import { catalogLoadFailure } from "./release-model";
+import {
+  emptyCatalogMessage,
+  isPastRelease,
+  releasesForTab,
+  releaseStatusLabel,
+  releaseTabs,
+  tabHeadings,
+  type ReleaseTab,
+} from "./release-timing";
 import {
   getCurrentUser,
   getNotificationPreferences,
@@ -37,15 +46,6 @@ function formatNotificationTimezone(timezone: string) {
     .formatToParts(new Date())
     .find((part) => part.type === "timeZoneName")?.value;
   return displayName ? `${displayName} (${timezone})` : timezone;
-}
-
-function releaseStatus(release: Release) {
-  if (release.status) return release.status.replace(/_/g, " ").toUpperCase();
-  if (!release.releaseDate) return release.status;
-  const days = Math.ceil((new Date(release.releaseDate).getTime() - Date.now()) / 86400000);
-  if (days <= 0) return "Available now";
-  if (days === 1) return "Tomorrow";
-  return `In ${days} days`;
 }
 
 function optionalReleaseField(release: Release, field: string) {
@@ -79,7 +79,8 @@ function formatFreshness(timestamp: string | null) {
   return `Verified ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(timestamp))} UTC`;
 }
 
-function retailerActionLabel(launchType: string, availabilityStatus: string) {
+function retailerActionLabel(launchType: string, availabilityStatus: string, past: boolean) {
+  if (past) return "View launch details";
   const type = launchType.toLowerCase();
   const status = availabilityStatus.toLowerCase();
   if (["raffle", "draw"].includes(type)) return "Enter raffle";
@@ -102,7 +103,7 @@ function formatToday() {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState("All releases");
+  const [activeTab, setActiveTab] = useState<ReleaseTab>("Upcoming");
   const [search, setSearch] = useState("");
   const [saved, setSavedState] = useState<string[]>([]);
   const [releases, setReleases] = useState<Release[]>(demoReleases);
@@ -295,21 +296,9 @@ function App() {
   };
   const visibleReleases = useMemo(() => {
     const matches = releases.filter((release) =>
-      `${release.brand} ${release.name}`.toLowerCase().includes(search.toLowerCase()),
+      `${release.brand} ${release.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     );
-    if (activeTab === "Saved") return matches.filter((release) => saved.includes(release.id));
-    if (activeTab === "This week") {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const weekEnd = new Date(today);
-      weekEnd.setDate(today.getDate() + 7);
-      return matches.filter((release) => {
-        if (!release.releaseDate) return false;
-        const date = new Date(release.releaseDate);
-        return date >= today && date < weekEnd;
-      });
-    }
-    return matches;
+    return releasesForTab(matches, activeTab, saved);
   }, [activeTab, releases, saved, search]);
 
   return (
@@ -512,13 +501,15 @@ function App() {
           <div>
             <p className="kicker">STAY AHEAD</p>
             <h2>
-              Upcoming releases <sup>{releases.length.toString().padStart(2, "0")}</sup>
+              {tabHeadings[activeTab]}{" "}
+              {!loading && <sup>{visibleReleases.length.toString().padStart(2, "0")}</sup>}
             </h2>
           </div>
           <div className="tabs">
-            {["All releases", "This week", "Saved"].map((tab) => (
+            {releaseTabs.map((tab) => (
               <button
                 className={activeTab === tab ? "active" : ""}
+                aria-pressed={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
                 key={tab}
               >
@@ -620,7 +611,7 @@ function App() {
                     </div>
                     <div className="release-meta">
                       <strong>{release.price}</strong>
-                      <span>{releaseStatus(release)}</span>
+                      <span>{releaseStatusLabel(release)}</span>
                     </div>
                   </div>
                   <div className="release-signal">
@@ -638,7 +629,11 @@ function App() {
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        {retailerActionLabel(retailer.launchType, retailer.availabilityStatus)}{" "}
+                        {retailerActionLabel(
+                          retailer.launchType,
+                          retailer.availabilityStatus,
+                          isPastRelease(release),
+                        )}{" "}
                         <b>↗</b>
                       </a>
                     ) : (
@@ -698,7 +693,7 @@ function App() {
               <dl className="dialog-details">
                 <div>
                   <dt>Lifecycle</dt>
-                  <dd>{releaseStatus(selectedRelease)}</dd>
+                  <dd>{releaseStatusLabel(selectedRelease)}</dd>
                 </div>
                 <div>
                   <dt>Verification</dt>
@@ -756,7 +751,11 @@ function App() {
                         </div>
                         {isSafeRetailerUrl(retailer.url) ? (
                           <a href={retailer.url} target="_blank" rel="noreferrer">
-                            {retailerActionLabel(retailer.launchType, retailer.availabilityStatus)}{" "}
+                            {retailerActionLabel(
+                              retailer.launchType,
+                              retailer.availabilityStatus,
+                              isPastRelease(selectedRelease),
+                            )}{" "}
                             <span>↗</span>
                           </a>
                         ) : (
