@@ -1,9 +1,12 @@
 :root {
   --paper: #f7f5f0;
   --ink: #181817;
-  --muted: #817d76;
+  --muted: #68645e;
   --line: #d8d4cc;
   --coral: #f05239;
+  /* Coral for small text and for backgrounds behind white text. */
+  --coral-ink: #b93a24;
+  --mono: "DM Mono", ui-monospace, monospace;
   --sand: #ebe7df;
   font-family: "Space Grotesk", sans-serif;
   color: var(--ink);
