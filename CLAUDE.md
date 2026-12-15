@@ -118,7 +118,7 @@ As of 2026-12-15:
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
-- `/privacy` and `/terms` are drafts until the owner approves them. Update them before any change to
+- The owner approved `/privacy` and `/terms` on 2026-12-15. Get approval again and update them before any change to
   data use, email, affiliate links, or providers. `VITE_CONTACT_EMAIL` must be set before launch.
 - `vercel.json` allows only the hosted Supabase project and listed page paths. Update it when either
   changes. The site has no Vercel project yet.

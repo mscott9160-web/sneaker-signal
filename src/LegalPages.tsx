@@ -4,8 +4,8 @@ import "./LegalPages.css";
 import { SiteFooter } from "./SiteFooter";
 import { contactEmail, routePaths } from "./routes";
 
-// DRAFT: the owner must approve this text, ideally with a lawyer, before launch. It describes what
-// the site does today. Update it, and the date, before turning on reminder emails, affiliate links,
+// The owner approved this text on 2026-12-15. It has not had a legal review. It describes what the
+// site does today. Update it, and the date, before turning on reminder emails, affiliate links,
 // payments, analytics, or a new service provider.
 const lastUpdated = "December 15, 2026";
 
