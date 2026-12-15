@@ -50,14 +50,17 @@ npx supabase db reset   # never with --linked
 - `supabase/migrations/`: schema, seeds, grants, RLS, reminder claims, `public.app_role`.
 - `supabase/functions/send-release-reminders/`: `index.ts` handler, with pure logic in `policy.ts`
   and `reminder.ts`.
+- `supabase/tests/`: opt-in end-to-end test. It is skipped unless `LOCAL_SUPABASE_URL`,
+  `LOCAL_SUPABASE_ANON_KEY`, and `LOCAL_SUPABASE_SERVICE_KEY` are set from `npx supabase status`.
 
 ## Docs
 
 - `docs/product-backlog.md`: priorities, stories (SS-xxx), sprint order, release gates, next slice.
 - `docs/production-readiness.md`: checklist, data model, provider boundaries, blockers, runbooks.
   **Completion Rule:** check an item only after implementation AND validation pass.
-- `docs/migration-smoke-test.sql` (schema) and `docs/rls-behavior-test.sql` (access rules): run both
-  against the local database after a reset.
+- `docs/migration-smoke-test.sql` (schema), `docs/rls-behavior-test.sql` (access rules), and
+  `docs/editor-workflow-test.sql` (publishing): run all three against the local database after a
+  reset. Each file's header shows the command.
 - `docs/reminder-scheduler.sql`: manual production template, run by an operator only.
 - `.github/agents/`: the Maya Chen UI/UX reviewer, an AI persona and not a real person.
 
@@ -81,7 +84,9 @@ Source tiers, where the higher tier wins on factual fields:
 - `releases.editorial_status` is the workflow state: imported, needs_review, approved, scheduled,
   published, rejected, archived. The public sees only `published`.
 - Keep corrections and withdrawals in `editorial_changes`; do not delete history.
+- Catalog writes go only through the `editor_*` database functions; direct table writes are revoked.
 - Keep the demo fallback working and visibly labeled. Live and demo data must never be confused.
+  An empty live catalog is shown as live and empty, not replaced with demo data.
 - Render outbound links only when they are safe HTTPS URLs.
 
 ## Guardrails
@@ -98,10 +103,12 @@ Source tiers, where the higher tier wins on factual fields:
 
 As of 2026-12-15:
 
-- Lint, format, tests, and build pass. Local migrations, `db lint`, and both SQL tests pass.
-- The hosted project has not been validated; see Known Blockers in the readiness doc.
-- Next slice: prove the database and editorial foundation (SS-001, the smallest SS-002 path, then
-  the SS-010 live-read proof). See "Next Recommended Implementation Slice" in the backlog.
-- `origin/claude/ecstatic-edison-el53ee` is unmerged and already contains editor publish functions,
-  RLS tests, and a database CI job. Check it before building any of these again.
+- Lint, format, tests, and build pass. Local migrations, `db lint`, and all SQL tests pass.
+- The editorial path (save, source, retailer, review, publish, archive) works in the database. There
+  is no editor screen yet.
+- The last three migrations have not been applied to the hosted project from here. Check its migration
+  history first, then apply them together.
+- Next: an editor screen, SQL tests in CI, then the hosted rollout. See the backlog.
+- `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
+  unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. Billing is not started.

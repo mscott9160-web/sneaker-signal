@@ -187,12 +187,12 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 ## Additional Implementation To-Dos
 
 - [ ] Create development and production Supabase projects.
-- [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Local: migrations, lint, and RLS behavior pass as of 2026-12-15. Still open: explicit index and trigger checks, and a hosted development run.)
+- [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Passes locally as of 2026-12-15, including indexes and triggers. Still open: the hosted development run.)
 - [x] Replace the editor boolean with the `public.app_role` enum before inviting additional staff; only the `editor` role receives protected editorial policies, and profile self-updates cannot change roles.
-- [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles.
+- [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles. (Releases: done in `202612150001` and tested locally. Articles: still open.)
 - [ ] Add article records with author, category, source, publication status, published timestamp, and correction history.
-- [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production.
-- [x] Add `docs/migration-smoke-test.sql` and `docs/rls-behavior-test.sql`; run both after `npx supabase db reset` against the isolated local database or hosted development project.
+- [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production. (`202611130002` archives the prototype seeds; not yet applied to the hosted project.)
+- [x] Add `docs/migration-smoke-test.sql`, `docs/rls-behavior-test.sql`, and `docs/editor-workflow-test.sql`; run all three after `npx supabase db reset` against the isolated local database or hosted development project.
 - [ ] Document the backup, restore, and migration rollback procedure.
 - [ ] Add an operational runbook for stale sources, conflicting dates, broken retailer links, and emergency unpublishing.
 
@@ -208,17 +208,19 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [x] `docker info` reaches a healthy Linux engine (29.7.2).
 - [x] `npx supabase start` starts the stack and applies every migration.
 - [x] `npx supabase db lint` reports no schema errors.
-- [x] `npx supabase db reset` applies all 13 migrations from an empty database.
-- [x] `docs/migration-smoke-test.sql` passes.
+- [x] `npx supabase db reset` applies all 15 migrations from an empty database.
+- [x] `docs/migration-smoke-test.sql` passes: roles, policies, RLS on every public table, indexes, the new-user trigger, function permissions, and no direct catalog writes.
 - [x] `docs/rls-behavior-test.sql` passes: anonymous catalog reads, user isolation, blocked self-promotion to editor, and reminder claim leases with bounded attempts.
+- [x] `docs/editor-workflow-test.sql` passes: create, Tier 1 source, review, publish, correct, and archive with audit rows; regular users, users without a profile, and anonymous visitors are refused; AI-only releases cannot be published.
+- [x] `supabase/tests/editorial-live-read.test.ts` passes: a release published by a signed-in editor loads through `loadReleases()` as live, then disappears when archived.
 
 **Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
 
 ### Hosted Project Not Yet Validated
 
-**Status:** Open. Migration `202611130001` has not been applied to the hosted project, and none of the checks above have run there.
+**Status:** Open. Migrations `202611130001`, `202611130002`, and `202612150001` have not been applied to the hosted project from this branch, and none of the checks above have run there. Its actual migration history has not been checked; do that first with `npx supabase migration list`.
 
-Do not apply it alone. The four seeded releases are demo records published with Tier 1 "verified" sources, and their dates have passed. Once anonymous reads work, the app would present them as live data. Archive them in the same rollout.
+Apply them together. `202611130001` makes the catalog readable to anonymous visitors, and `202611130002` archives four seeded demo records that would otherwise appear as verified live data. The hosted catalog will then be empty until an editor publishes real releases.
 
 ## Completion Rule
 
