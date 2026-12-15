@@ -1,0 +1,292 @@
+.editor-page {
+  --mono: "DM Mono", ui-monospace, monospace;
+  --ok: #24713c;
+  --danger: #b3301b;
+  --quiet: #625f59;
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.editor-page * {
+  box-sizing: border-box;
+}
+.editor-page a {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.editor-page button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px "Space Grotesk", sans-serif;
+  cursor: pointer;
+}
+.editor-page button.editor-primary {
+  background: var(--ink);
+  color: white;
+}
+.editor-page button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.editor-page :is(a, button, input, select):focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+.editor-page h2:focus {
+  outline: none;
+}
+
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(16px, 4vw, 48px);
+  border-bottom: 1px solid var(--line);
+}
+.editor-header > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.editor-gate {
+  max-width: 520px;
+  padding: 48px clamp(16px, 4vw, 48px);
+}
+.editor-page h1,
+.editor-page h2 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.8px;
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) 3fr;
+  align-items: start;
+}
+.editor-list,
+.editor-detail {
+  min-width: 0;
+  padding: 28px clamp(16px, 4vw, 48px) 64px;
+}
+.editor-detail {
+  max-width: 760px;
+  border-left: 1px solid var(--line);
+  min-height: calc(100vh - 73px);
+}
+.editor-page .editor-empty {
+  color: var(--quiet);
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.editor-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.editor-filters {
+  display: flex;
+  gap: 4px;
+  margin: 20px 0 12px;
+}
+.editor-page .editor-filters button {
+  flex: 1;
+  padding: 8px 4px;
+  border-color: var(--line);
+  text-transform: capitalize;
+}
+.editor-page .editor-filters button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--sand);
+}
+.editor-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.editor-page .editor-rows button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.editor-page .editor-rows button[aria-current] {
+  background: var(--sand);
+}
+.editor-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.editor-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  color: var(--quiet);
+  font: 12px var(--mono);
+}
+.editor-badge:is(.state-published, .state-approved, .state-verified) {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.editor-badge.state-rejected {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.editor-message {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ok);
+  background: #eef7f0;
+}
+.editor-message.error {
+  border-color: var(--danger);
+  background: #fff1ee;
+}
+.editor-page .editor-back {
+  display: none;
+}
+
+.editor-step {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.editor-gate .editor-step {
+  margin-top: 16px;
+}
+.editor-page :is(h3, h4, p) {
+  margin: 0;
+}
+.editor-page h3 {
+  font-size: 18px;
+}
+.editor-gate > p {
+  margin: 16px 0;
+}
+.editor-hint {
+  color: var(--quiet);
+  font-size: 14px;
+}
+.editor-step > button,
+.editor-subform > button {
+  justify-self: start;
+}
+.editor-page label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 500;
+}
+/* 16px stops iOS from zooming the page when a field is focused. */
+.editor-page :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #8f8b83;
+  border-radius: 0;
+  background: white;
+  color: var(--ink);
+  font: 16px "Space Grotesk", sans-serif;
+}
+.editor-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.editor-links {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.editor-links li {
+  display: grid;
+}
+.editor-source,
+.editor-subform {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+.editor-subform {
+  background: var(--sand);
+}
+.editor-source > p:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.editor-actions {
+  display: flex;
+  gap: 10px;
+}
+.editor-page fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.editor-page legend {
+  font-size: 14px;
+  font-weight: 500;
+}
+.editor-page .editor-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 400;
+}
+.editor-page .editor-check input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--ink);
+}
+
+/* Phones and small tablets show the list or one release, never both. */
+@media (max-width: 800px) {
+  .editor-layout {
+    display: block;
+  }
+  .editor-detail {
+    display: none;
+    max-width: none;
+    border-left: 0;
+  }
+  .has-selection .editor-list {
+    display: none;
+  }
+  .has-selection .editor-detail {
+    display: block;
+  }
+  .editor-page .editor-back {
+    display: block;
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .editor-pair {
+    grid-template-columns: 1fr;
+  }
+}
