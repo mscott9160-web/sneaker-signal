@@ -156,9 +156,10 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 
 **Slice: let an editor publish real releases on the hosted project (rest of SS-002, SS-003, SS-010).**
 
-1. Merge pull request 1 (both CI jobs passed on GitHub on 2026-12-15), then pull request 2 (phone fixes), then the past-release change.
-2. With operator approval: assign one editor on the hosted project, and add the site's `/editor` URL to the Supabase Auth redirect allow list once the site has an address.
-3. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
-4. Confirm the deployed app labels those releases as live.
+1. Merge the security headers and legal pages. (Pull requests 1 to 4 were merged on 2026-12-15.)
+2. Approve the privacy and terms drafts, choose a contact address, and create the Vercel project with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_CONTACT_EMAIL`. Deleting an editor's account is blocked while `editorial_changes` refers to it; decide how to handle that before promising deletion to editors.
+3. With operator approval: assign one editor on the hosted project, and add the site's `/editor` URL to the Supabase Auth redirect allow list once the site has an address.
+4. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
+5. Confirm the deployed app labels those releases as live.
 
 Do not enable live email until Gate B is evidenced.

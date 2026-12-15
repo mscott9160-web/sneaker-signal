@@ -46,6 +46,7 @@ bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
 ## Code map
 
 - `src/Root.tsx`, `src/routes.ts`: serve the release desk at `/editor` and the app everywhere else.
+- `src/LegalPages.tsx`, `src/SiteFooter.tsx`: privacy, terms, and footer links.
 - `src/App.tsx`: the public UI. `src/AccountSignIn.tsx`: its only email form.
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).
@@ -117,6 +118,10 @@ As of 2026-12-15:
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
+- `/privacy` and `/terms` are drafts until the owner approves them. Update them before any change to
+  data use, email, affiliate links, or providers. `VITE_CONTACT_EMAIL` must be set before launch.
+- `vercel.json` allows only the hosted Supabase project and listed page paths. Update it when either
+  changes. The site has no Vercel project yet.
 - Next: assign a hosted editor, deploy the site, and publish real releases. See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
