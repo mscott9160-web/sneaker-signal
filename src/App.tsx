@@ -11,6 +11,7 @@ import {
   type RetailerLaunch,
 } from "./release-data";
 import { catalogLoadFailure } from "./release-model";
+import { SiteFooter } from "./SiteFooter";
 import {
   emptyCatalogMessage,
   isPastRelease,
@@ -777,13 +778,7 @@ function App() {
       )}
 
       <AccountSignIn signedInEmail={user ? (user.email ?? "your account") : null} />
-      <footer>
-        <span className="wordmark">
-          <span>SNKR</span>
-          <i>signal</i>
-        </span>
-        <span>© {new Date().getFullYear()}</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
