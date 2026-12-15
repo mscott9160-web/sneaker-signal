@@ -113,11 +113,11 @@ As of 2026-12-15:
 - Lint, format, tests, and build pass. Local migrations, `db lint`, and all SQL tests pass.
 - Editors can save, source, review, publish, correct, and archive releases at `/editor`. Tested
   locally in a browser, not yet on the hosted project.
-- The last three migrations have not been applied to the hosted project from here. Check its migration
-  history first, then apply them together.
+- All 15 migrations are applied to the hosted project. It has no editor and no published releases yet.
+- The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
-- Next: the hosted rollout. See the backlog.
+- Next: assign a hosted editor, deploy the site, and publish real releases. See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. Billing is not started.

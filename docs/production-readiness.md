@@ -187,11 +187,11 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 ## Additional Implementation To-Dos
 
 - [ ] Create development and production Supabase projects.
-- [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Passes locally as of 2026-12-15, including indexes and triggers. Still open: the hosted development run.)
+- [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Passes locally as of 2026-12-15, including indexes and triggers. All migrations are applied to the hosted project; the full test files have not been run there.)
 - [x] Replace the editor boolean with the `public.app_role` enum before inviting additional staff; only the `editor` role receives protected editorial policies, and profile self-updates cannot change roles.
 - [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles. (Releases: done in `202612150001` with the `/editor` release desk, tested locally. Articles: still open.)
 - [ ] Add article records with author, category, source, publication status, published timestamp, and correction history.
-- [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production. (`202611130002` archives the prototype seeds; not yet applied to the hosted project.)
+- [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production. (`202611130002` archives the prototype seeds; applied to the hosted project on 2026-12-15, where all four are archived. Still open: a review step for future seeds.)
 - [x] Add `docs/migration-smoke-test.sql`, `docs/rls-behavior-test.sql`, and `docs/editor-workflow-test.sql`; run all three after `npx supabase db reset` against the isolated local database or hosted development project.
 - [ ] Document the backup, restore, and migration rollback procedure.
 - [ ] Add an operational runbook for stale sources, conflicting dates, broken retailer links, and emergency unpublishing.
@@ -218,11 +218,11 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 
 **Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
 
-### Hosted Project Not Yet Validated
+### Hosted Project Partly Validated
 
-**Status:** Open. Migrations `202611130001`, `202611130002`, and `202612150001` have not been applied to the hosted project from this branch, and none of the checks above have run there. Its actual migration history has not been checked; do that first with `npx supabase migration list`.
+**Status:** Open. On 2026-12-15, after a backup and a dry run, `202611130001`, `202611130002`, and `202612150001` were applied together and all 15 migrations are recorded. Signed-out visitors can read the catalog (no published releases) and are refused on private tables. The anonymous and signed-in roles have no direct write grants on catalog tables, and anonymous visitors cannot run the editor functions. Still open: assign an editor, publish a real release, and confirm the deployed app shows it as live. The backup has not been test-restored.
 
-Apply them together. `202611130001` makes the catalog readable to anonymous visitors, and `202611130002` archives four seeded demo records that would otherwise appear as verified live data. The hosted catalog will then be empty until an editor publishes real releases.
+The hosted project grants fewer default permissions than the local stack, so a local pass can hide a missing grant. New migrations must grant every permission they need explicitly. The three migrations passed the SQL tests locally with the hosted permissions copied in; the end-to-end API test has not been run that way.
 
 Editors sign in by emailed link, so add the deployed `/editor` URL to the redirect allow list in Supabase Auth. Assign the first editor by setting `profiles.role` to `editor` as an administrator; users cannot change their own role.
 
