@@ -56,7 +56,8 @@ npx supabase db reset   # never with --linked
 - `docs/product-backlog.md`: priorities, stories (SS-xxx), sprint order, release gates, next slice.
 - `docs/production-readiness.md`: checklist, data model, provider boundaries, blockers, runbooks.
   **Completion Rule:** check an item only after implementation AND validation pass.
-- `docs/migration-smoke-test.sql`: run against the local database after a reset.
+- `docs/migration-smoke-test.sql` (schema) and `docs/rls-behavior-test.sql` (access rules): run both
+  against the local database after a reset.
 - `docs/reminder-scheduler.sql`: manual production template, run by an operator only.
 - `.github/agents/`: the Maya Chen UI/UX reviewer, an AI persona and not a real person.
 
@@ -97,7 +98,8 @@ Source tiers, where the higher tier wins on factual fields:
 
 As of 2026-12-15:
 
-- Lint, format, tests, and build pass. Local database validation has not been evidenced yet.
+- Lint, format, tests, and build pass. Local migrations, `db lint`, and both SQL tests pass.
+- The hosted project has not been validated; see Known Blockers in the readiness doc.
 - Next slice: prove the database and editorial foundation (SS-001, the smallest SS-002 path, then
   the SS-010 live-read proof). See "Next Recommended Implementation Slice" in the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged and already contains editor publish functions,

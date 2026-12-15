@@ -187,12 +187,12 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 ## Additional Implementation To-Dos
 
 - [ ] Create development and production Supabase projects.
-- [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies.
+- [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Local: migrations, lint, and RLS behavior pass as of 2026-12-15. Still open: explicit index and trigger checks, and a hosted development run.)
 - [x] Replace the editor boolean with the `public.app_role` enum before inviting additional staff; only the `editor` role receives protected editorial policies, and profile self-updates cannot change roles.
 - [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles.
 - [ ] Add article records with author, category, source, publication status, published timestamp, and correction history.
 - [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production.
-- [x] Add `docs/migration-smoke-test.sql`; run it after `npx supabase db reset` against the isolated local database or hosted development project.
+- [x] Add `docs/migration-smoke-test.sql` and `docs/rls-behavior-test.sql`; run both after `npx supabase db reset` against the isolated local database or hosted development project.
 - [ ] Document the backup, restore, and migration rollback procedure.
 - [ ] Add an operational runbook for stale sources, conflicting dates, broken retailer links, and emergency unpublishing.
 
@@ -200,35 +200,25 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 
 ### Local Supabase Requires Docker
 
-**Status:** Blocked on local machine setup as of 2026-08-16.
+**Status:** Resolved on 2026-12-15. The WSL and virtualization failure recorded on 2026-08-16 no longer occurs. Docker Desktop must be running before any local Supabase command.
 
-Docker Desktop is installed and the Docker CLI is available at `C:\Program Files\Docker\Docker\resources\bin\docker.exe`, but Docker Desktop cannot start because Windows Subsystem for Linux (WSL) is not installed. `npx supabase db lint` consequently cannot connect to the local Postgres container at `127.0.0.1:54322`.
+**Evidence (Supabase CLI 3.6.0, Postgres 17, local stack only):**
 
-**Observed errors:**
+- [x] `wsl --status` reports default version 2 with the `docker-desktop` distro.
+- [x] `docker info` reaches a healthy Linux engine (29.7.2).
+- [x] `npx supabase start` starts the stack and applies every migration.
+- [x] `npx supabase db lint` reports no schema errors.
+- [x] `npx supabase db reset` applies all 13 migrations from an empty database.
+- [x] `docs/migration-smoke-test.sql` passes.
+- [x] `docs/rls-behavior-test.sql` passes: anonymous catalog reads, user isolation, blocked self-promotion to editor, and reminder claim leases with bounded attempts.
 
-- `wsl.exe`: Windows Subsystem for Linux is not installed
-- `Docker Desktop is unable to start`
-- `failed to connect to postgres ... ECONNREFUSED 127.0.0.1:54322`
+**Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
 
-**Resolution checklist:**
+### Hosted Project Not Yet Validated
 
-- [x] Install Docker Desktop for Windows.
-- [x] Install WSL 2 from an elevated PowerShell: `wsl --install --no-distribution`.
-- [ ] Restart Windows so WSL 2 and Virtual Machine Platform changes take effect.
-- [ ] Open Docker Desktop and complete its first-run setup or terms prompt.
-- [ ] Confirm `wsl --status` reports a working default version and `docker info` reaches the engine.
-- [ ] If Docker still cannot start, enable `Microsoft-Windows-Subsystem-Linux` and `VirtualMachinePlatform` from Windows Features, then restart.
-- [ ] If WSL still reports virtualization unavailable, have an administrator run `bcdedit /set hypervisorlaunchtype auto` and restart.
-- [ ] If the issue persists, verify virtualization/Intel VT-x/AMD-V is enabled in UEFI/BIOS and confirm no corporate policy disables Hyper-V or nested virtualization.
-- [ ] Confirm `docker --version` works in a new terminal.
-- [ ] Run `npx supabase start` from the project root.
-- [ ] Run `npx supabase db lint` and resolve any SQL errors.
-- [ ] Run `npx supabase db reset` against the local instance to apply the migration from scratch.
-- [ ] Re-run the migration smoke test before checking off the database workflow item.
+**Status:** Open. Migration `202611130001` has not been applied to the hosted project, and none of the checks above have run there.
 
-The Docker Desktop package is available through `winget` as `Docker.DockerDesktop`. Installation may require Windows administrator approval and a system restart, so it must be completed outside this agent session if elevation is requested.
-
-**Current transition state:** WSL 2.7.11 and Virtual Machine Platform installed successfully on 2026-08-16. On the latest check, `systeminfo` reports firmware virtualization enabled and the required CPU capabilities present, but `wsl --status` still reports virtualization unavailable. Docker Desktop reports that virtualization support was not detected, and `docker info` reaches the client but returns a 500 error from the Linux engine. This indicates a pending reboot, disabled hypervisor launch configuration, incomplete Windows optional-feature activation, or BIOS/IT policy enforcement. Do not rerun Supabase validation until WSL starts successfully and `docker info` returns a healthy Server section.
+Do not apply it alone. The four seeded releases are demo records published with Tier 1 "verified" sources, and their dates have passed. Once anonymous reads work, the app would present them as live data. Archive them in the same rollout.
 
 ## Completion Rule
 
