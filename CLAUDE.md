@@ -51,6 +51,7 @@ bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
   (database calls), `src/editor-model.ts` (pure logic).
 - `src/release-data.ts`: `Release` types, `demoReleases`, `toRelease()`, `loadReleases()`.
 - `src/release-model.ts`: filtering and verified-status rules.
+- `src/release-timing.ts`: Upcoming, This week, Past, and Saved tabs, by each release's timezone.
 - `src/supabase-client.ts`: client, auth, saved releases, notification preferences.
 - `supabase/migrations/`: schema, seeds, grants, RLS, reminder claims, `public.app_role`.
 - `supabase/functions/send-release-reminders/`: `index.ts` handler, with pure logic in `policy.ts`
@@ -116,7 +117,7 @@ As of 2026-12-15:
   history first, then apply them together.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
-- Next: separate past from upcoming releases, then the hosted rollout. See the backlog.
+- Next: the hosted rollout. See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. Billing is not started.

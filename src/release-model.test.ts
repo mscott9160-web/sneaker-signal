@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogLoadFailure,
-  emptyCatalogMessage,
   filterReleases,
   isVerifiedRelease,
   type ReleaseRecord,
@@ -29,13 +28,6 @@ describe("release model", () => {
 
   it("limits results to saved releases when saved mode is active", () => {
     expect(filterReleases(releases, "", [3], true)).toEqual([releases[2]]);
-  });
-
-  it("explains why the list is empty", () => {
-    expect(emptyCatalogMessage("All releases", "", 0)).toMatch(/published yet/);
-    expect(emptyCatalogMessage("Saved", "samba", 3)).toMatch(/match your search/);
-    expect(emptyCatalogMessage("Saved", " ", 3)).toMatch(/not saved any/);
-    expect(emptyCatalogMessage("This week", "", 3)).toMatch(/this week/);
   });
 
   it("recognizes only confirmed releases and restocks as verified", () => {

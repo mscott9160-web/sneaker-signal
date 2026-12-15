@@ -141,7 +141,7 @@
 ## Explicit Blockers
 
 1. **The hosted project has not been validated.** Local validation is unblocked and passing as of 2026-12-15. Migrations `202611130001`, `202611130002`, and `202612150001` have not been applied to the hosted project from this branch and must roll out together; check its migration history first.
-2. **Past releases still appear under "Upcoming releases."** `loadReleases()` has no date cutoff, and the demo catalog uses fixed September 2026 dates. Phone layout, text size, contrast, tap targets, empty state, and placeholder content were fixed and checked from 320px to 1280px on 2026-12-15.
+2. **The catalog loads every published release, oldest first, up to the API limit of 1,000 rows.** Past that limit, upcoming releases would be the ones cut off. Page or limit past releases before the catalog gets that large. Past releases now have their own tab, and demo dates move with the calendar (checked 2026-12-15).
 3. **The UI can still fall back to demo releases.** Live catalog configuration, approved seed data, and an end-to-end live read check are required before production catalog claims.
 4. **Authenticated save and preference workflows are not end-to-end proven.** Contracts and grants exist, but browser flows, RLS isolation, and persistence across sessions/devices remain open.
 5. **Reminder function appears unable to select any release.** `index.ts` checks `editorial_status` and `status` through `isEligibleRelease()` but does not select either column, so every candidate would be skipped. Found by code review, not yet reproduced; fix before Gate B.
@@ -156,10 +156,9 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 
 **Slice: let an editor publish real releases on the hosted project (rest of SS-002, SS-003, SS-010).**
 
-1. Merge pull request 1 (both CI jobs passed on GitHub on 2026-12-15), then the public-site phone fixes.
-2. Separate past releases from upcoming ones and stop showing expired demo dates. `origin/claude/ecstatic-edison-el53ee` has a version to adapt.
-3. With operator approval: check the hosted migration history, back up the project, apply the three pending migrations together, add the site's `/editor` URL to the Supabase Auth redirect allow list, and assign one editor.
-4. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
-5. Confirm the deployed app labels those releases as live.
+1. Merge pull request 1 (both CI jobs passed on GitHub on 2026-12-15), then pull request 2 (phone fixes), then the past-release change.
+2. With operator approval: check the hosted migration history, back up the project, apply the three pending migrations together, add the site's `/editor` URL to the Supabase Auth redirect allow list, and assign one editor.
+3. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
+4. Confirm the deployed app labels those releases as live.
 
 Do not enable live email until Gate B is evidenced.
