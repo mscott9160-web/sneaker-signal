@@ -261,25 +261,35 @@ export async function loadReleases(): Promise<ReleaseLoadResult> {
       provenance: "demo",
     };
 
-  const { data, error } = await supabase
-    .from("releases")
-    .select(
-      "id, release_at, release_timezone, retail_price, currency, launch_type, status, last_verified_at, " +
-        "published_at, products(name, colorway, image_url, brands(name)), retailer_launches(launch_url, " +
-        "launch_at, launch_type, availability_status, last_checked_at, retailers(name)), release_sources(" +
-        "field_coverage, verification_status, sources(source_type, publisher, url, reliability_tier, captured_at))",
-    )
-    .eq("editorial_status", "published")
-    .eq("region", "US")
-    .order("release_at", { ascending: true });
+  const unavailable: ReleaseLoadResult = {
+    releases: demoReleases,
+    error: "Live releases are unavailable. Showing the demo catalog.",
+    provenance: "demo",
+  };
 
-  if (error)
+  try {
+    const { data, error } = await supabase
+      .from("releases")
+      .select(
+        "id, release_at, release_timezone, retail_price, currency, launch_type, status, last_verified_at, " +
+          "published_at, products(name, colorway, image_url, brands(name)), retailer_launches(launch_url, " +
+          "launch_at, launch_type, availability_status, last_checked_at, retailers(name)), release_sources(" +
+          "field_coverage, verification_status, sources(source_type, publisher, url, reliability_tier, captured_at))",
+      )
+      .eq("editorial_status", "published")
+      .eq("region", "US")
+      .order("release_at", { ascending: true });
+
+    if (error) return unavailable;
+    // An empty result is a real, empty live catalog. Never substitute demo releases for it.
     return {
-      releases: demoReleases,
-      error: "Live releases are unavailable. Showing the demo catalog.",
-      provenance: "demo",
+      releases: (data as DatabaseRelease[]).map(toRelease),
+      error: null,
+      provenance: "live",
     };
-  return { releases: (data as DatabaseRelease[]).map(toRelease), error: null, provenance: "live" };
+  } catch {
+    return unavailable;
+  }
 }
 
 export function formatReleaseDateParts(releaseAt: string | null, timeZone: string) {
