@@ -92,6 +92,19 @@ store, news site, or Instagram. Without a photo, the card shows the brand name, 
 Check the plan rules for every service. Vercel's free Hobby plan is for personal, non-commercial use,
 so move to a paid plan before adding affiliate links, ads, or subscriptions.
 
+## Still to set up
+
+Do these before promoting the site. Ask Claude for help with any of them, but create the accounts and
+enter passwords, payment details, and secret keys yourself.
+
+| What | Why | Steps |
+|---|---|---|
+| A domain name | A permanent address, and email from your own name | [Changing the domain](production-readiness.md#changing-the-domain) |
+| An email service (Resend) | Sign-in email does not reach ordinary visitors yet | [Sign-in email](production-readiness.md#sign-in-email) |
+| UptimeRobot | Tells you within minutes if the site is down | [Downtime alert](production-readiness.md#downtime-alert) |
+| Cloudflare Turnstile | Stops bots from using the sign-in form. Built, but not published or switched on | Ask Claude to finish sign-in bot protection |
+| A contact address for the site | The current one is temporary | Ask Claude once you have the new address |
+
 ## Keep the accounts safe
 
 - Turn on two-factor sign-in for your email, GitHub, Vercel, Supabase, the domain, and Instagram.
