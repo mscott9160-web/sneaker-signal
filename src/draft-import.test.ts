@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import initialSchema from "../supabase/migrations/202608160001_initial_schema.sql?raw";
+import addedBrands from "../supabase/migrations/202612170001_add_supported_brands.sql?raw";
 import { officialHosts, parseDrafts } from "./draft-import";
 import type { EditorRelease } from "./editor-model";
 
@@ -22,9 +23,9 @@ const parse = (releases: unknown[], existing: EditorRelease[] = []) =>
   parseDrafts(JSON.stringify({ version: 1, releases }), existing);
 
 it("knows the official site of every brand in the migrations", () => {
-  const brands = ["202608160001_initial_schema", "202612170001_add_supported_brands"]
-    .map((name) => readFileSync(`supabase/migrations/${name}.sql`, "utf8"))
-    .flatMap((sql) => [...sql.matchAll(/\('[^']+', '([a-z-]+)', '(https:[^']+)'\)/g)]);
+  const brands = [initialSchema, addedBrands].flatMap((sql) => [
+    ...sql.matchAll(/\('[^']+', '([a-z-]+)', '(https:[^']+)'\)/g),
+  ]);
   expect(brands.map(([, slug]) => slug).sort()).toEqual(Object.keys(officialHosts).sort());
   for (const [, slug, url] of brands)
     expect(`.${new URL(url).hostname}`.endsWith(`.${officialHosts[slug]}`)).toBe(true);
