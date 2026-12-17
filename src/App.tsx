@@ -17,6 +17,7 @@ import { routePaths } from "./routes";
 import { SiteFooter } from "./SiteFooter";
 import { listSavedReleases, removeSavedRelease, saveRelease, supabase } from "./supabase-client";
 import { useAccount } from "./useAccount";
+import { Wordmark } from "./Wordmark";
 
 const heroPhoto =
   "https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&q=75";
@@ -135,10 +136,7 @@ function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="wordmark" href="#top">
-          <span>SNKR</span>
-          <i>signal</i>
-        </a>
+        <Wordmark href="#top" />
         <nav>
           <a className="nav-active" href="#releases">
             Releases

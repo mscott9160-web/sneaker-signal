@@ -17,6 +17,7 @@ import {
   upsertNotificationPreferences,
 } from "./supabase-client";
 import { useAccount } from "./useAccount";
+import { Wordmark } from "./Wordmark";
 
 const emailChoices = [
   ["email_enabled", "Release reminders", "For the releases you save."],
@@ -139,10 +140,7 @@ export function NotificationSettings() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="wordmark" href={routePaths.home}>
-          <span>SNKR</span>
-          <i>signal</i>
-        </a>
+        <Wordmark href={routePaths.home} />
         <a className="account-control" href={routePaths.home}>
           Back to releases
         </a>
