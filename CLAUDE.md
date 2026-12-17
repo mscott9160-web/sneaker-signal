@@ -2,7 +2,7 @@
 
 US sneaker-release intelligence for collectors and everyday buyers: verified release dates, prices,
 sources, and official retailer links. US region and USD only. Brands live in the
-`brands` table, and adding one also needs `officialHosts` in `src/draft-import.ts`. The state is production-oriented prototype, not a launched product.
+`brands` table, and adding one also needs `officialHosts` in `src/draft-import.ts`. The site is live in early release and not yet promoted.
 
 ## Stack
 
@@ -70,6 +70,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 
 ## Docs
 
+- `docs/owner-guide.md` (running the site), `docs/troubleshooting.md` (problems, rollback, problem log),
+  and `docs/brand.md` (name, logo, colors). The repository is public: keep names, emails, and keys out.
 - `docs/product-backlog.md`: priorities, stories (SS-xxx), sprint order, release gates, next slice.
 - `docs/production-readiness.md`: checklist, data model, provider boundaries, blockers, runbooks.
   **Completion Rule:** check an item only after implementation AND validation pass.

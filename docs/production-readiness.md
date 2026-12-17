@@ -11,17 +11,17 @@ Working checklist for the US MVP. Keep items unchecked until the implementation 
 - Revenue: Affiliate links and subscriptions
 - Notifications: Email first; smartphone app and push notifications later
 
-## Recommended Next Sprint
+## Build Order
 
 - [x] 1. Finalize the paid subscription promise.
 - [x] 2. Define the release data model and source hierarchy.
 - [x] 3. Choose the backend, database, authentication, email, and payment providers.
-- [ ] 4. Build the database and protected editorial workflow.
-- [ ] 5. Replace hardcoded releases with approved database records.
-- [ ] 6. Add release detail pages and official retailer links.
-- [ ] 7. Implement persistent saved releases.
-- [ ] 8. Add real email signup and reminder delivery.
-- [ ] 9. Add automated tests for ingestion, filtering, saving, signup, unsubscribe, and retailer links.
+- [x] 4. Build the database and protected editorial workflow. (Releases only. Articles are a separate item below.)
+- [x] 5. Replace hardcoded releases with approved database records. (Live since 2026-12-17. Sample releases remain only as a labeled fallback.)
+- [x] 6. Add release details and official retailer links. (Each release has its own shareable link.)
+- [x] 7. Implement persistent saved releases. (Tested locally in a browser; a save was seen in the hosted database on 2026-12-17.)
+- [ ] 8. Add real email signup and reminder delivery. (Sign-in works, but email reaches only the Supabase team until a provider is connected. Reminders are in dry run.)
+- [ ] 9. Add automated tests for ingestion, filtering, saving, signup, unsubscribe, and retailer links. (Ingestion, filtering, and retailer links have tests. Signup, saving, and settings were checked in a browser but are not in CI.)
 
 ## Paid Subscription Promise
 
@@ -186,15 +186,15 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 
 ## Additional Implementation To-Dos
 
-- [ ] Create development and production Supabase projects.
+- [ ] Create development and production Supabase projects. (One hosted project serves production. Development uses the local stack.)
 - [ ] Run the initial migration in development and verify all tables, indexes, triggers, and RLS policies. (Passes locally as of 2026-12-15, including indexes and triggers. All migrations are applied to the hosted project; the full test files have not been run there.)
 - [x] Replace the editor boolean with the `public.app_role` enum before inviting additional staff; only the `editor` role receives protected editorial policies, and profile self-updates cannot change roles.
 - [ ] Add protected editor policies for creating, reviewing, publishing, archiving, and correcting releases and articles. (Releases: done in `202612150001` with the `/editor` release desk, tested locally. Articles: still open.)
 - [ ] Add article records with author, category, source, publication status, published timestamp, and correction history.
 - [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production. (`202611130002` archives the prototype seeds; applied to the hosted project on 2026-12-15, where all four are archived. Still open: a review step for future seeds.)
 - [x] Add `docs/migration-smoke-test.sql`, `docs/rls-behavior-test.sql`, and `docs/editor-workflow-test.sql`; run all three after `npx supabase db reset` against the isolated local database or hosted development project.
-- [ ] Document the backup, restore, and migration rollback procedure. (Backup and restore are below and were drilled on 2026-12-17; rollback remains.)
-- [ ] Add an operational runbook for stale sources, conflicting dates, broken retailer links, and emergency unpublishing.
+- [x] Document the backup, restore, and migration rollback procedure. (Backup and restore are below and were drilled on 2026-12-17. Undoing an update is in [troubleshooting](troubleshooting.md); it has not been practiced.)
+- [x] Add an operational runbook for stale sources, conflicting dates, broken retailer links, and emergency unpublishing. (See [troubleshooting](troubleshooting.md) and the [owner guide](owner-guide.md).)
 
 ## Known Blockers
 
@@ -208,7 +208,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [x] `docker info` reaches a healthy Linux engine (29.7.2).
 - [x] `npx supabase start` starts the stack and applies every migration.
 - [x] `npx supabase db lint` reports no schema errors.
-- [x] `npx supabase db reset` applies all 15 migrations from an empty database.
+- [x] `npx supabase db reset` applies every migration from an empty database.
 - [x] `docs/migration-smoke-test.sql` passes: roles, policies, RLS on every public table, indexes, the new-user trigger, function permissions, and no direct catalog writes.
 - [x] `docs/rls-behavior-test.sql` passes: anonymous catalog reads, user isolation, blocked self-promotion to editor, and reminder claim leases with bounded attempts.
 - [x] `docs/editor-workflow-test.sql` passes: create, Tier 1 source, review, publish, correct, and archive with audit rows; regular users, users without a profile, and anonymous visitors are refused; AI-only releases cannot be published.
@@ -220,7 +220,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 
 ### Hosted Project Partly Validated
 
-**Status:** Open. On 2026-12-15, after a backup and a dry run, `202611130001`, `202611130002`, and `202612150001` were applied together and all 15 migrations are recorded. Signed-out visitors can read the catalog (no published releases) and are refused on private tables. The anonymous and signed-in roles have no direct write grants on catalog tables, and anonymous visitors cannot run the editor functions. On 2026-12-17 one editor was assigned and the site was deployed. Still open: publish a real release, and confirm the deployed app shows it as live. The backup has not been test-restored.
+**Status:** Mostly resolved on 2026-12-17. All 17 migrations are applied, one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
 
 The hosted project grants fewer default permissions than the local stack, so a local pass can hide a missing grant. New migrations must grant every permission they need explicitly. The three migrations passed the SQL tests locally with the hosted permissions copied in; the end-to-end API test has not been run that way.
 
@@ -250,7 +250,7 @@ A recovery into a new hosted project has not been practiced.
 
 ### Downtime Alert
 
-`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs, and it pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
+`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. Add a second monitoring service for faster alerts. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
 
 ### Sign-in Email
 

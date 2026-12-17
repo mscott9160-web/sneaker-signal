@@ -1,8 +1,8 @@
 # Sneaker Signal Product Backlog
 
-**As of:** 2026-12-15  
+**As of:** 2026-12-17  
 **MVP:** US sneaker release intelligence for collectors and everyday buyers  
-**Delivery posture:** Production-oriented prototype; dry-run reminder path is defined, but live email and full production MVP are not ready.
+**Delivery posture:** Live in early release. Reminder email, paid plans, and public promotion are not ready.
 
 ## Current Status
 
@@ -10,11 +10,11 @@
 |---|---|---|
 | Product scope and paid promise | Ready for implementation | US/USD scope, free/Plus boundary, affiliate disclosure, and push deferral are defined in `docs/production-readiness.md`. |
 | Release model and trust rules | Foundation complete | Release, retailer, source, verification, audit, price, and timezone requirements are documented and represented in Supabase migrations. |
-| Catalog UI | Prototype | React/Vite experience supports browsing, search, filters, saved-mode behavior, date/time formatting, status labels, and demo provenance. Replace demo fallback with approved live records. |
-| Live catalog read path | Partial | Proven on the local stack: a release published by an editor loads through `loadReleases()` as live for a signed-out visitor. Request errors, thrown requests, and unmappable rows fall back to the labeled demo catalog; an empty live catalog stays live and empty. Hosted validation and real published data remain. |
-| Editorial workflow | Partial | Releases: create, correct, attach source, set retailer link, review, publish, and archive run through editor-only database functions with audit rows (`202612150001`), authorization-tested in `docs/editor-workflow-test.sql`. The `/editor` release desk drives that path and was checked in a browser at desktop and phone sizes against the local stack. The migrations are applied to the hosted project; the workflow has not been used there. Article workflow and brand/retailer management remain. |
-| Saved releases and preferences | Contract only | Database access grants and TypeScript contracts exist; authenticated UI persistence and end-to-end RLS validation remain open. |
-| Reminder function | Implementation present | Secret-gated Edge Function, eligibility policy, claims, retries, dead-letter handling, and `DRY_RUN` behavior are present. Deployment and integration evidence are still required. |
+| Catalog UI | Live | Browsing, search, tabs, release details, shareable links, and clear labels for every launch state. Checked from 320px to 1280px with no accessibility violations. |
+| Live catalog read path | Live | The hosted site shows its first published release (2026-12-17). If data cannot load, visitors see labeled samples; an empty live catalog stays live and empty. |
+| Editorial workflow | Live for releases | The release desk creates, imports, corrects, reviews, publishes, and archives, with audit rows. Articles and brand or retailer management remain. |
+| Saved releases and preferences | Live | Saving and the settings page work for signed-in visitors. They are tested in a browser, not in CI. |
+| Reminder function | Dry run | Deployed to the hosted project and called hourly with nothing sent. A hosted test with a due reminder remains. |
 | Email production | Not ready | Resend configuration, sender/domain verification, scheduler, provider events, unsubscribe behavior, and live delivery evidence are outstanding. |
 | Billing / Plus | Not started | Stripe Checkout, Customer Portal, webhook reconciliation, entitlement state, and paid acceptance checks remain open. |
 | Automated quality | Partial | Vitest covers release mapping, live/demo labeling, model, and client contracts. Local SQL tests cover schema, grants, RLS isolation, claim leases, and the editorial workflow. The CI `database` job runs them plus an end-to-end publish/read test; its first GitHub run passed on 2026-12-15. Function integration, ingestion, email, unsubscribe, and retailer-link tests remain. |
@@ -142,15 +142,15 @@
 
 1. **The hosted catalog has one published release.** It has one editor and all 17 migrations (2026-12-17). More real, verified releases are needed before launch.
 2. **Only the 200 most recent past releases load.** Upcoming releases load separately, so old ones can no longer crowd them out (tested locally with 1,101 old releases on 2026-12-17). A saved release older than those 200 does not show under Saved. Load saved releases by ID before the catalog gets that large.
-3. **The UI can still fall back to demo releases.** Live catalog configuration, approved seed data, and an end-to-end live read check are required before production catalog claims.
-4. **Authenticated save and preference workflows are not end-to-end proven.** Contracts and grants exist, but browser flows, RLS isolation, and persistence across sessions/devices remain open.
+3. Resolved 2026-12-17: the live site reads approved records. Labeled samples remain only as a fallback when data cannot load.
+4. **Save and preference tests are not in CI.** Both work end to end in a local browser run. Add them to the automated checks.
 5. **Reminder delivery against hosted data is not tested.** The function was fixed and deployed in dry run on 2026-12-17. The settings page that its emails link to is built and tested locally.
    **Reminder delivery is not validated.** The hourly hosted job is active and returns 200 in dry-run mode, with nothing sent (seen 2026-12-15). Controlled candidate verification must still be recorded.
 6. **Live email provider readiness is unproven.** Sender/domain verification, suppression/unsubscribe checks, live controlled delivery, and incident controls remain outstanding.
-   **The sign-in form has no bot protection.** Add it before promoting the site, because automated requests could use up the daily email limit.
-   **The scheduled site check has not started by itself.** Only manual runs were recorded by 20:25 UTC on 2026-12-17, over three hours after it was merged. Use an uptime service if it stays unreliable.
+   **Add bot protection to sign-in before promoting the site.**
+   **The scheduled site check is slow to run.** Its first automatic run started about four hours after it was added. Add a second monitoring service.
 7. **Billing is unimplemented.** Stripe integration and webhook-authoritative entitlement reconciliation are required before Plus can be sold.
-8. **Operational and migration controls are incomplete.** Backup/restore, rollback, monitoring, stale-source handling, broken-link handling, and emergency unpublishing need runbooks and drills.
+8. **Operating steps are written but mostly not practiced.** See the [owner guide](owner-guide.md) and [troubleshooting](troubleshooting.md). Only the restore has been drilled.
 
 ## Next Recommended Implementation Slice
 
@@ -161,9 +161,9 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 1. Done 2026-12-15: security headers and legal pages merged.
 2. Done 2026-12-17: the Vercel project is live at https://sneaker-signal.vercel.app with a temporary contact address. Migration `202612170002` lets an editor's account be deleted and keeps the change history without the person. It was applied to the hosted project on 2026-12-17.
 3. Done 2026-12-17: one hosted editor is assigned, and the owner confirmed that sign-in opens the release desk.
-4. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
-5. Confirm the deployed app labels those releases as live.
-6. Merge the research import (`/editor`, **Import research**). Before running research on a schedule, check that the calendar sites' terms allow it, and estimate the cost. adidas, New Balance, and Sneaker News refuse automated visits, so an editor must check those by hand.
+4. Publish a small set of real, human-verified releases. The first went live on 2026-12-17. Aim for 8 upcoming releases from 3 or more brands before promotion.
+5. Done 2026-12-17: the deployed app labels published releases as live.
+6. Done 2026-12-17: the research import is live (`/editor`, **Import research**). Before running research on a schedule, check that the calendar sites' terms allow it, and estimate the cost. adidas, New Balance, and Sneaker News refuse automated visits, so an editor must check those by hand.
 7. Prove that sign-in email reaches visitors outside the Supabase team, which may need a custom email provider.
 
 Do not enable live email until Gate B is evidenced.
