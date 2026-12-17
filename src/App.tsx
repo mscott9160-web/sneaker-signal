@@ -1,103 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PhotoFallback } from "./PhotoFallback";
-import type { User } from "@supabase/supabase-js";
 import "./App.css";
 import { AccountSignIn } from "./AccountSignIn";
-import {
-  demoReleases,
-  formatLaunchTime,
-  isSafeRetailerUrl,
-  loadReleases,
-  type Release,
-  type RetailerLaunch,
-  sourceCheckLabel,
-} from "./release-data";
+import { demoReleases, loadReleases, type Release } from "./release-data";
+import { useReleaseLink } from "./release-link";
 import { catalogLoadFailure } from "./release-model";
-import { SiteFooter } from "./SiteFooter";
 import {
   emptyCatalogMessage,
-  isPastRelease,
   releasesForTab,
-  releaseStatusLabel,
   releaseTabs,
   tabHeadings,
   type ReleaseTab,
 } from "./release-timing";
-import {
-  getCurrentUser,
-  getNotificationPreferences,
-  listSavedReleases,
-  removeSavedRelease,
-  saveRelease,
-  supabase,
-  upsertNotificationPreferences,
-  type NotificationPreferences,
-} from "./supabase-client";
+import { ReleaseCard } from "./ReleaseCard";
+import { ReleaseDialog } from "./ReleaseDialog";
+import { routePaths } from "./routes";
+import { SiteFooter } from "./SiteFooter";
+import { listSavedReleases, removeSavedRelease, saveRelease, supabase } from "./supabase-client";
+import { useAccount } from "./useAccount";
 
-const defaultNotificationPreferences: NotificationPreferences = {
-  user_id: "",
-  email_enabled: true,
-  digest_enabled: true,
-  restock_enabled: false,
-  reminder_hours: [24, 1],
-  timezone: "America/New_York",
-  updated_at: "",
-};
-
-function formatNotificationTimezone(timezone: string) {
-  const displayName = new Intl.DateTimeFormat("en-US", { timeZone: timezone, timeZoneName: "long" })
-    .formatToParts(new Date())
-    .find((part) => part.type === "timeZoneName")?.value;
-  return displayName ? `${displayName} (${timezone})` : timezone;
-}
-
-function optionalReleaseField(release: Release, field: string) {
-  const value = (release as Release & Record<string, unknown>)[field];
-  return typeof value === "string" || typeof value === "number" ? String(value) : null;
-}
-
-function formatReleaseDateTime(release: Release) {
-  if (!release.releaseDate) return "Launch time TBC";
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: release.releaseTimezone,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
-  return `${formatter.format(new Date(release.releaseDate))} (${release.releaseTimezone})`;
-}
-
-function formatRetailerDateTime(retailer: RetailerLaunch, release: Release) {
-  return retailer.launchAt
-    ? (formatLaunchTime(retailer.launchAt, release.releaseTimezone) ?? "Launch time TBC")
-    : "Launch time TBC";
-}
-
-function formatFreshness(timestamp: string | null) {
-  if (!timestamp) return "Verification pending";
-  return `Verified ${new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(timestamp))} UTC`;
-}
-
-function retailerActionLabel(launchType: string, availabilityStatus: string, past: boolean) {
-  if (past) return "View launch details";
-  const type = launchType.toLowerCase();
-  const status = availabilityStatus.toLowerCase();
-  if (["raffle", "draw"].includes(type)) return "Enter raffle";
-  if (
-    ["online", "in_store", "restock"].includes(type) &&
-    !["sold_out", "cancelled"].includes(status)
-  )
-    return "Shop";
-  return "View launch details";
-}
-
-function primaryRetailer(release: Release) {
-  return release.retailers.find((retailer) => isSafeRetailerUrl(retailer.url)) ?? null;
-}
+const heroPhoto =
+  "https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&q=75";
 
 function formatToday() {
   return new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "short", year: "numeric" })
@@ -112,18 +34,12 @@ function App() {
   const [releases, setReleases] = useState<Release[]>(demoReleases);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [selectedRelease, setSelectedRelease] = useState<Release | null>(null);
+  const { releaseId, open: openRelease, close: closeRelease } = useReleaseLink();
   const [dialogTrigger, setDialogTrigger] = useState<HTMLElement | null>(null);
   const [dataSource, setDataSource] = useState<"live" | "demo">("demo");
-  const [user, setUser] = useState<User | null>(null);
+  const { user, checking: checkingAccount, error: accountError } = useAccount();
   const [authMessage, setAuthMessage] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
-  const [preferencesOpen, setPreferencesOpen] = useState(false);
-  const [notificationPreferences, setNotificationPreferences] = useState(
-    defaultNotificationPreferences,
-  );
-  const [preferencesBusy, setPreferencesBusy] = useState(false);
-  const [preferencesMessage, setPreferencesMessage] = useState("");
   const [pendingSaves, setPendingSaves] = useState<string[]>([]);
   const saveOperations = useRef<Record<string, number>>({});
 
@@ -147,57 +63,12 @@ function App() {
   };
 
   useEffect(() => {
-    if (!selectedRelease) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedRelease(null);
-      if (event.key !== "Tab") return;
-      const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
-      if (!dialog) return;
-      const focusable = dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-      );
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLButtonElement>(".dialog-close")?.focus(),
-    );
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      dialogTrigger?.focus();
-    };
-  }, [dialogTrigger, selectedRelease]);
-  useEffect(() => {
     fetchReleases();
   }, []);
   useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    getCurrentUser().then(({ user: currentUser, error }) => {
-      if (!active) return;
-      if (error) setAuthMessage(error);
-      setUser(currentUser);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) setUser(session?.user ?? null);
-    });
-    return () => {
-      active = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
+    if (accountError)
+      setAuthMessage("Your account could not be checked. Reload the page to retry.");
+  }, [accountError]);
   useEffect(() => {
     if (!user || dataSource !== "live") {
       setSavedState([]);
@@ -206,62 +77,27 @@ function App() {
     let active = true;
     listSavedReleases(user.id).then(({ savedReleases, error }) => {
       if (!active) return;
-      if (error) setAuthMessage(`Saved releases could not be loaded: ${error}`);
+      if (error)
+        setAuthMessage("Your saved releases could not be loaded. Reload the page to retry.");
       else setSavedState(savedReleases.map((release) => release.release_id));
     });
     return () => {
       active = false;
     };
   }, [dataSource, user]);
-  useEffect(() => {
-    if (!user || !supabase) {
-      setNotificationPreferences(defaultNotificationPreferences);
-      return;
-    }
-    let active = true;
-    setPreferencesBusy(true);
-    getNotificationPreferences().then(({ preferences, error }) => {
-      if (!active) return;
-      if (error) setPreferencesMessage(`Notification preferences could not be loaded: ${error}`);
-      else if (preferences) setNotificationPreferences(preferences);
-      setPreferencesBusy(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [user]);
   const signOut = async () => {
     if (!supabase) return;
     setAuthBusy(true);
-    setPreferencesOpen(false);
     await supabase.auth.signOut();
     setAuthBusy(false);
   };
-  const updateNotificationPreferences = async (update: Partial<NotificationPreferences>) => {
-    if (!supabase || !user) return;
-    const next = { ...notificationPreferences, ...update };
-    setNotificationPreferences(next);
-    setPreferencesBusy(true);
-    setPreferencesMessage("");
-    const { error } = await upsertNotificationPreferences(next);
-    setPreferencesBusy(false);
-    setPreferencesMessage(
-      error
-        ? `Could not save notification preferences: ${error}`
-        : "Preferences saved. Email delivery is not active yet.",
-    );
-  };
   const toggleSaved = async (release: Release) => {
     if (release.provenance !== "live") {
-      setAuthMessage("Demo releases cannot be saved. Connect live data to persist releases.");
+      setAuthMessage("These are sample releases, so they cannot be saved.");
       return;
     }
     if (!supabase || !user) {
-      setAuthMessage(
-        supabase
-          ? "Sign in to save releases."
-          : "Saving is disabled in demo mode; connect Supabase to persist releases.",
-      );
+      setAuthMessage(supabase ? "Sign in to save releases." : "Saving is not available right now.");
       return;
     }
     const wasSaved = saved.includes(release.id);
@@ -283,19 +119,10 @@ function App() {
           wasSaved ? [...current, release.id] : current.filter((id) => id !== release.id),
         );
         setAuthMessage(
-          `Could not ${wasSaved ? "remove" : "save"} ${release.name}: ${result.error}`,
+          `${release.name} could not be ${wasSaved ? "removed" : "saved"}. Please try again.`,
         );
       }
     }
-  };
-  const setSaved = (update: (current: string[]) => string[]) => {
-    const next = update(saved);
-    const changedId = [...new Set([...saved, ...next])].find(
-      (id) => saved.includes(id) !== next.includes(id),
-    );
-    const release = releases.find((item) => item.id === changedId);
-    if (release) void toggleSaved(release);
-    else setSavedState(next);
   };
   const visibleReleases = useMemo(() => {
     const matches = releases.filter((release) =>
@@ -303,6 +130,7 @@ function App() {
     );
     return releasesForTab(matches, activeTab, saved);
   }, [activeTab, releases, saved, search]);
+  const selectedRelease = loading ? undefined : releases.find((item) => item.id === releaseId);
 
   return (
     <main className="app-shell">
@@ -329,14 +157,9 @@ function App() {
           </label>
           {user ? (
             <>
-              <button
-                className="account-control"
-                onClick={() => setPreferencesOpen((open) => !open)}
-                aria-expanded={preferencesOpen}
-                aria-controls="notification-preferences"
-              >
-                {preferencesOpen ? "Close settings" : "Account"}
-              </button>
+              <a className="account-control" href={routePaths.notifications}>
+                Settings
+              </a>
               <button
                 className="account-control"
                 onClick={signOut}
@@ -346,7 +169,7 @@ function App() {
                 Sign out
               </button>
             </>
-          ) : supabase ? (
+          ) : checkingAccount ? null : supabase ? (
             <a className="account-control" href="#account">
               Sign in
             </a>
@@ -357,127 +180,12 @@ function App() {
           )}
         </div>
       </header>
-      {preferencesOpen && (
-        <section
-          className="preferences-panel"
-          id="notification-preferences"
-          aria-labelledby="preferences-title"
-        >
-          <div>
-            <p className="kicker">YOUR ROTATION</p>
-            <h2 id="preferences-title">Notification preferences</h2>
-            <p>
-              Choose and save the reminders you want. Your choices are stored now; email delivery is
-              not active yet.
-            </p>
-            <div className="delivery-status" role="status">
-              <strong>Email delivery</strong>
-              <span>
-                Not active yet. These settings are saved for when a verified delivery service is
-                connected.
-              </span>
-            </div>
-          </div>
-          <div className="preference-options">
-            <label>
-              <span>
-                <strong>Email reminders</strong>
-                <small>Save your reminder preference for releases you save.</small>
-              </span>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.email_enabled}
-                disabled={preferencesBusy}
-                onChange={(event) =>
-                  void updateNotificationPreferences({ email_enabled: event.target.checked })
-                }
-              />
-            </label>
-            <label>
-              <span>
-                <strong>Weekly digest</strong>
-                <small>Save your weekly digest preference.</small>
-              </span>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.digest_enabled}
-                disabled={preferencesBusy}
-                onChange={(event) =>
-                  void updateNotificationPreferences({ digest_enabled: event.target.checked })
-                }
-              />
-            </label>
-            <label>
-              <span>
-                <strong>Restock alerts</strong>
-                <small>Save your preference for saved pairs returning.</small>
-              </span>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.restock_enabled}
-                disabled={preferencesBusy}
-                onChange={(event) =>
-                  void updateNotificationPreferences({ restock_enabled: event.target.checked })
-                }
-              />
-            </label>
-          </div>
-          <fieldset>
-            <legend>Reminder timing</legend>
-            <label>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.reminder_hours.includes(24)}
-                disabled={preferencesBusy}
-                onChange={(event) =>
-                  void updateNotificationPreferences({
-                    reminder_hours: event.target.checked
-                      ? [...notificationPreferences.reminder_hours, 24].sort((a, b) => b - a)
-                      : notificationPreferences.reminder_hours.filter((hours) => hours !== 24),
-                  })
-                }
-              />{" "}
-              24 hours before
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.reminder_hours.includes(1)}
-                disabled={preferencesBusy}
-                onChange={(event) =>
-                  void updateNotificationPreferences({
-                    reminder_hours: event.target.checked
-                      ? [...notificationPreferences.reminder_hours, 1].sort((a, b) => b - a)
-                      : notificationPreferences.reminder_hours.filter((hours) => hours !== 1),
-                  })
-                }
-              />{" "}
-              1 hour before
-            </label>
-            <div className="timezone-setting">
-              <strong>Timezone</strong>
-              <span>{formatNotificationTimezone(notificationPreferences.timezone)}</span>
-              <small>Used for reminder times.</small>
-            </div>
-          </fieldset>
-          {preferencesBusy && (
-            <p className="preference-status" role="status">
-              Saving preferences...
-            </p>
-          )}
-          {preferencesMessage && (
-            <p className="preference-status" role="status">
-              {preferencesMessage}
-            </p>
-          )}
-        </section>
-      )}
-
       <section className="hero" id="top">
         <div className="hero-copy">
           <p className="eyebrow">
             <span className={`live-dot ${dataSource === "demo" ? "demo-dot" : ""}`} />{" "}
-            {dataSource === "live" ? "LIVE DATA" : "DEMO CATALOG"} · US RELEASES · {formatToday()}
+            {loading ? "" : dataSource === "live" ? "LIVE · " : "SAMPLE DATA · "}US RELEASES ·{" "}
+            {formatToday()}
           </p>
           <h1>
             The pulse of
@@ -493,7 +201,10 @@ function App() {
         </div>
         <div className="hero-art">
           <img
-            src="https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&w=1200&q=90"
+            src={`${heroPhoto}&w=1200`}
+            srcSet={`${heroPhoto}&w=640 640w, ${heroPhoto}&w=1200 1200w`}
+            sizes="(max-width: 800px) 100vw, 58vw"
+            fetchPriority="high"
             alt=""
           />
         </div>
@@ -521,17 +232,22 @@ function App() {
             ))}
           </div>
         </div>
-        <div className={`catalog-source ${dataSource}`} role="status">
-          <strong>
-            {dataSource === "live" ? "LIVE SUPABASE CATALOG" : "DEMO FALLBACK CATALOG"}
-          </strong>
-          <span>
-            {dataSource === "live"
-              ? "Published US releases from the connected database."
-              : (loadError ?? "Supabase is not configured. This catalog is sample data.")}
-          </span>
-          {loadError && <button onClick={fetchReleases}>Retry connection ↗</button>}
-        </div>
+        {!loading && (
+          <div className={`catalog-source ${dataSource}`} role="status">
+            <strong>{dataSource === "live" ? "LIVE RELEASES" : "SAMPLE RELEASES, NOT REAL"}</strong>
+            <span>
+              {dataSource === "live"
+                ? "An editor reviews every release before it appears here."
+                : (loadError ?? "Live releases are not connected.")}
+            </span>
+            {loadError && <button onClick={fetchReleases}>Try again</button>}
+          </div>
+        )}
+        {!loading && releaseId && !selectedRelease && (
+          <div className="status-message" role="status">
+            <p>That release is no longer listed. Here is what is coming up.</p>
+          </div>
+        )}
         {(authMessage || pendingSaves.length > 0) && (
           <div className="status-message" role="status">
             <p>{authMessage || "Saving release..."}</p>
@@ -544,108 +260,18 @@ function App() {
         )}
         {!loading && (
           <div className="release-grid">
-            {visibleReleases.map((release) => {
-              const verified =
-                optionalReleaseField(release, "verified") ||
-                optionalReleaseField(release, "verificationStatus");
-              const isSaved = saved.includes(release.id);
-              const retailer = primaryRetailer(release);
-              return (
-                <article
-                  className="release-card"
-                  key={release.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`View details for ${release.brand} ${release.name}`}
-                  onClick={(event) => {
-                    setDialogTrigger(event.currentTarget);
-                    setSelectedRelease(release);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setDialogTrigger(event.currentTarget);
-                      setSelectedRelease(release);
-                    }
-                  }}
-                >
-                  <div className="release-image" style={{ backgroundColor: release.accent }}>
-                    {release.image ? (
-                      <img
-                        src={release.image}
-                        alt={`${release.brand} ${release.name} product image`}
-                      />
-                    ) : (
-                      <PhotoFallback brand={release.brand} />
-                    )}
-                    <button
-                      className={`save ${isSaved ? "saved" : ""}`}
-                      aria-label={
-                        isSaved
-                          ? `Remove ${release.name} from saved releases`
-                          : `Save ${release.name}`
-                      }
-                      title={isSaved ? "Remove saved release" : "Save release"}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setSaved((current) =>
-                          current.includes(release.id)
-                            ? current.filter((id) => id !== release.id)
-                            : [...current, release.id],
-                        );
-                      }}
-                      onKeyDown={(event) => event.stopPropagation()}
-                    >
-                      {isSaved ? "♥" : "♡"}
-                    </button>
-                    <span className="release-date">
-                      <b>{release.day}</b>
-                      {release.month}
-                    </span>
-                  </div>
-                  <div className="release-info">
-                    <div>
-                      <p className="brand">
-                        {release.brand}
-                        {verified && <span className="trust-badge"> · {verified}</span>}
-                      </p>
-                      <h3>{release.name}</h3>
-                      <p className="colorway">{release.color}</p>
-                    </div>
-                    <div className="release-meta">
-                      <strong>{release.price}</strong>
-                      <span>{releaseStatusLabel(release)}</span>
-                    </div>
-                  </div>
-                  <div className="release-signal">
-                    <span>
-                      {retailer
-                        ? formatRetailerDateTime(retailer, release)
-                        : formatReleaseDateTime(release)}
-                    </span>
-                    <span>{formatFreshness(release.lastVerifiedAt)}</span>
-                    {retailer ? (
-                      <a
-                        href={retailer.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(event) => event.stopPropagation()}
-                        onKeyDown={(event) => event.stopPropagation()}
-                      >
-                        {retailerActionLabel(
-                          retailer.launchType,
-                          retailer.availabilityStatus,
-                          isPastRelease(release),
-                        )}{" "}
-                        <b>↗</b>
-                      </a>
-                    ) : (
-                      <span className="action-unavailable">Launch link unavailable</span>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+            {visibleReleases.map((release) => (
+              <ReleaseCard
+                key={release.id}
+                release={release}
+                saved={saved.includes(release.id)}
+                onToggleSaved={() => void toggleSaved(release)}
+                onOpen={(trigger) => {
+                  setDialogTrigger(trigger);
+                  openRelease(release.id);
+                }}
+              />
+            ))}
           </div>
         )}
         {!loading && visibleReleases.length === 0 && (
@@ -654,124 +280,12 @@ function App() {
       </section>
 
       {selectedRelease && (
-        <div
-          className="release-dialog-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedRelease(null);
-          }}
-        >
-          <section
-            className="release-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="release-dialog-title"
-            aria-describedby="release-dialog-description"
-          >
-            <button
-              className="dialog-close"
-              aria-label="Close release details"
-              onClick={() => setSelectedRelease(null)}
-            >
-              ×
-            </button>
-            <div className="dialog-image" style={{ backgroundColor: selectedRelease.accent }}>
-              {selectedRelease.image ? (
-                <img
-                  src={selectedRelease.image}
-                  alt={`${selectedRelease.brand} ${selectedRelease.name} product image`}
-                />
-              ) : (
-                <PhotoFallback brand={selectedRelease.brand} />
-              )}
-            </div>
-            <div className="dialog-copy">
-              <p className="kicker">RELEASE DETAILS · {dataSource.toUpperCase()}</p>
-              <p className="brand">{selectedRelease.brand}</p>
-              <h2 id="release-dialog-title">{selectedRelease.name}</h2>
-              <p className="dialog-colorway" id="release-dialog-description">
-                {selectedRelease.color}
-              </p>
-              <p className="dialog-launch-time">{formatReleaseDateTime(selectedRelease)}</p>
-              <dl className="dialog-details">
-                <div>
-                  <dt>Lifecycle</dt>
-                  <dd>{releaseStatusLabel(selectedRelease)}</dd>
-                </div>
-                <div>
-                  <dt>Verification</dt>
-                  <dd>{formatFreshness(selectedRelease.lastVerifiedAt)}</dd>
-                </div>
-                <div>
-                  <dt>Price</dt>
-                  <dd>
-                    {selectedRelease.price} {selectedRelease.currency}
-                  </dd>
-                </div>
-              </dl>
-              <div className="source-state">
-                <p className="kicker">SOURCES</p>
-                {selectedRelease.sources.length > 0 ? (
-                  <ul>
-                    {selectedRelease.sources.map((source) => (
-                      <li key={`${source.url}-${source.publisher}`}>
-                        <div>
-                          <strong>{source.publisher}</strong>
-                          <small>
-                            {source.sourceType} · Reliability tier {source.reliabilityTier}
-                          </small>
-                          <small>{sourceCheckLabel(source)}</small>
-                        </div>
-                        {isSafeRetailerUrl(source.url) ? (
-                          <a href={source.url} target="_blank" rel="noreferrer">
-                            Open source <span>↗</span>
-                          </a>
-                        ) : (
-                          <span className="action-unavailable">Source link unavailable</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>No source metadata is available yet.</p>
-                )}
-              </div>
-              <div className="retailer-state">
-                <p className="kicker">OFFICIAL RETAILERS</p>
-                {selectedRelease.retailers.length > 0 ? (
-                  <ul>
-                    {selectedRelease.retailers.map((retailer) => (
-                      <li key={retailer.url}>
-                        <div>
-                          <strong>{retailer.name}</strong>
-                          <small>{retailer.availabilityStatus.replace("_", " ")}</small>
-                          <small>{formatRetailerDateTime(retailer, selectedRelease)}</small>
-                        </div>
-                        {isSafeRetailerUrl(retailer.url) ? (
-                          <a href={retailer.url} target="_blank" rel="noreferrer">
-                            {retailerActionLabel(
-                              retailer.launchType,
-                              retailer.availabilityStatus,
-                              isPastRelease(selectedRelease),
-                            )}{" "}
-                            <span>↗</span>
-                          </a>
-                        ) : (
-                          <span className="action-unavailable">Launch link unavailable</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <>
-                    <p>Official launch links are not available yet.</p>
-                    <span>COMING SOON</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-        </div>
+        <ReleaseDialog
+          key={selectedRelease.id}
+          release={selectedRelease}
+          returnFocusTo={dialogTrigger}
+          onClose={closeRelease}
+        />
       )}
 
       <AccountSignIn signedInEmail={user ? (user.email ?? "your account") : null} />

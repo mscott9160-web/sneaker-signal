@@ -4,11 +4,17 @@ import { supabase } from "./supabase-client";
 function describeAuthError(message: string) {
   if (message.toLowerCase().includes("rate limit"))
     return "Sign-in emails are temporarily limited. Wait a little while, then try again.";
-  return `The sign-in email could not be sent: ${message}`;
+  return "The sign-in email could not be sent. Check the address and try again.";
 }
 
 /** The page's only email form. It creates an account or signs in to an existing one. */
-export function AccountSignIn({ signedInEmail }: { signedInEmail: string | null }) {
+export function AccountSignIn({
+  signedInEmail,
+  returnPath,
+}: {
+  signedInEmail: string | null;
+  returnPath?: string;
+}) {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,7 +25,13 @@ export function AccountSignIn({ signedInEmail }: { signedInEmail: string | null 
     setBusy(true);
     setMessage("");
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        // Supabase uses the home page instead if this address is not on its allowed list.
+        options: returnPath
+          ? { emailRedirectTo: `${window.location.origin}${returnPath}` }
+          : undefined,
+      });
       setMessage(error ? describeAuthError(error.message) : "Check your email for a sign-in link.");
     } catch {
       setMessage("The sign-in email could not be sent. Check your connection and try again.");

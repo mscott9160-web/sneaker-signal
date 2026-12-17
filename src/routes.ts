@@ -1,6 +1,7 @@
 export const routePaths = {
   home: "/",
   editor: "/editor",
+  notifications: "/settings/notifications",
   privacy: "/privacy",
   terms: "/terms",
 } as const;

@@ -1,16 +1,36 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
-.release-card:focus-visible {
-  outline: 2px solid var(--coral);
+.release-card {
+  position: relative;
+}
+.card-open {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+/* The release name's click area covers the whole card. */
+.card-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.app-shell .card-open:focus-visible {
+  outline: 0;
+}
+.release-card:has(.card-open:focus-visible) {
+  outline: 2px solid var(--coral-ink);
   outline-offset: 5px;
+}
+.release-card :is(.save, .release-signal a) {
+  z-index: 1;
+}
+.release-signal a {
+  position: relative;
 }
 .demo-dot {
   background: var(--muted);
-}
-.trust-badge {
-  color: var(--muted);
-  font: 12px var(--mono);
-  letter-spacing: 0;
 }
 .status-message {
   display: flex;
@@ -602,116 +622,6 @@ footer .wordmark {
   font: 12px var(--mono);
 }
 
-.preferences-panel {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
-  gap: 30px;
-  border-bottom: 1px solid var(--line);
-  padding: 28px 5.5vw;
-  background: var(--sand);
-}
-.preferences-panel h2 {
-  color: var(--ink);
-  font-size: 22px;
-  letter-spacing: -1px;
-  margin: 0 0 9px;
-}
-.preferences-panel p:not(.kicker) {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-  margin: 0;
-  max-width: 310px;
-}
-.delivery-status {
-  display: grid;
-  gap: 5px;
-  border-left: 2px solid var(--coral);
-  margin-top: 18px;
-  padding-left: 12px;
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1.45;
-  max-width: 310px;
-}
-.delivery-status strong {
-  font: 12px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-.delivery-status span {
-  color: var(--muted);
-}
-.preference-options {
-  display: grid;
-  gap: 12px;
-}
-.preference-options label,
-.preferences-panel fieldset label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  color: var(--ink);
-  font-size: 12px;
-}
-.preference-options label {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-.preference-options span {
-  display: grid;
-  gap: 4px;
-}
-.preference-options small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.preferences-panel input {
-  accent-color: var(--coral);
-}
-.preferences-panel fieldset {
-  display: grid;
-  align-content: start;
-  gap: 13px;
-  border: 0;
-  border-left: 1px solid var(--line);
-  padding: 0 0 0 24px;
-  margin: 0;
-}
-.preferences-panel legend {
-  color: var(--coral-ink);
-  font: 12px var(--mono);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  margin-bottom: 12px;
-}
-.preference-status {
-  grid-column: 1 / -1;
-  color: var(--coral-ink) !important;
-}
-.timezone-setting {
-  display: grid;
-  gap: 4px;
-  border-top: 1px solid var(--line);
-  margin-top: 7px;
-  padding-top: 12px;
-}
-.timezone-setting strong {
-  color: var(--ink);
-  font: 12px var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-}
-.timezone-setting span {
-  color: var(--ink);
-  font-size: 12px;
-}
-.timezone-setting small {
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .release-signal {
   display: grid;
   gap: 6px;
@@ -864,22 +774,6 @@ footer .wordmark {
   }
 }
 
-@media (max-width: 800px) {
-  .preferences-panel {
-    display: block;
-    padding: 25px 20px;
-  }
-  .preference-options {
-    margin-top: 24px;
-  }
-  .preferences-panel fieldset {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding: 20px 0 0;
-    margin-top: 20px;
-  }
-}
-
 /* Account sign-in */
 .account-section {
   display: grid;
@@ -949,13 +843,6 @@ a.account-control {
   top: 6px;
   right: 6px;
 }
-.preferences-panel label {
-  min-height: 44px;
-}
-.preferences-panel fieldset label {
-  justify-content: flex-start;
-  gap: 10px;
-}
 .release-image .image-fallback {
   padding: 40px 12px 56px;
 }
@@ -1018,9 +905,6 @@ a.account-control {
     gap: 4px 14px;
     font-size: 14px;
   }
-  .preferences-panel :is(p:not(.kicker), label, strong, span) {
-    font-size: 14px;
-  }
   .account-section {
     grid-template-columns: 1fr;
     gap: 24px;
@@ -1067,4 +951,95 @@ footer .wordmark {
   .release-image .image-fallback span {
     display: none;
   }
+}
+
+.source-state h3,
+.retailer-state h3 {
+  font-weight: 400;
+}
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-bottom: 26px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.share button,
+.page-message button {
+  min-height: 44px;
+  border: 1px solid var(--ink);
+  padding: 0 18px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+/* Notification settings */
+.settings-email {
+  overflow-wrap: anywhere;
+}
+.settings-form {
+  display: grid;
+  gap: 28px;
+  margin-top: 28px;
+}
+.settings-form fieldset {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 12px 0 0;
+}
+.settings-form legend {
+  padding: 0 12px 0 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+.settings-form fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+.settings-form input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--coral-ink);
+}
+.settings-form small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.settings-timezone {
+  display: grid;
+  gap: 8px;
+}
+.settings-timezone select {
+  max-width: 320px;
+  min-height: 48px;
+  border: 1px solid var(--muted);
+  border-radius: 0;
+  padding: 0 12px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+.settings-timezone select:focus-visible {
+  outline: 3px solid var(--coral-ink);
+  outline-offset: 2px;
+}
+.settings-message {
+  min-height: 1.6em;
+}
+
+.page-message {
+  max-width: 560px;
+  padding: 72px 20px;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.6;
 }

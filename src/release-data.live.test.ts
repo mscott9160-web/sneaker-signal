@@ -1,11 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoReleases, loadReleases, type DatabaseRelease } from "./release-data";
 
-const { order } = vi.hoisted(() => ({ order: vi.fn() }));
+const { current, past, filters } = vi.hoisted(() => ({
+  current: vi.fn(),
+  past: vi.fn(),
+  filters: [] as string[],
+}));
 
+// Each query resolves when awaited. A limit marks it as the one for past releases.
 vi.mock("./supabase-client", () => {
-  const query = { select: () => query, eq: () => query, order };
-  return { supabase: { from: () => query } };
+  const builder = () => {
+    let isPast = false;
+    const query = {
+      select: () => query,
+      eq: () => query,
+      or: (filter: string) => (filters.push(filter), query),
+      lt: () => query,
+      neq: () => query,
+      order: () => query,
+      limit: () => ((isPast = true), query),
+      then: (resolve: (value: unknown) => void, reject: (reason: unknown) => void) =>
+        Promise.resolve()
+          .then(() => (isPast ? past() : current()))
+          .then(resolve, reject),
+    };
+    return query;
+  };
+  return { supabase: { from: builder } };
 });
 
 const row: DatabaseRelease = {
@@ -30,17 +51,19 @@ const row: DatabaseRelease = {
 
 const demoFallback = {
   releases: demoReleases,
-  error: "Live releases are unavailable. Showing the demo catalog.",
+  error: "Live releases could not be loaded, so these are examples.",
   provenance: "demo",
 };
 
 describe("loadReleases with Supabase configured", () => {
   beforeEach(() => {
-    order.mockReset();
+    current.mockReset();
+    past.mockReset().mockResolvedValue({ data: [], error: null });
+    filters.length = 0;
   });
 
   it("labels the result and every release as live when Supabase returns rows", async () => {
-    order.mockResolvedValue({ data: [row], error: null });
+    current.mockResolvedValue({ data: [row], error: null });
 
     const result = await loadReleases();
 
@@ -52,28 +75,45 @@ describe("loadReleases with Supabase configured", () => {
   });
 
   it("shows an empty live catalog as live and empty, never as demo releases", async () => {
-    order.mockResolvedValue({ data: [], error: null });
+    current.mockResolvedValue({ data: [], error: null });
 
     expect(await loadReleases()).toEqual({ releases: [], error: null, provenance: "live" });
   });
 
   it("falls back to the labeled demo catalog when Supabase returns an error", async () => {
-    order.mockResolvedValue({ data: null, error: { message: "permission denied" } });
+    current.mockResolvedValue({ data: null, error: { message: "permission denied" } });
 
     expect(await loadReleases()).toEqual(demoFallback);
   });
 
   it("falls back to the labeled demo catalog when the request throws", async () => {
-    order.mockRejectedValue(new TypeError("Failed to fetch"));
+    current.mockRejectedValue(new TypeError("Failed to fetch"));
 
     expect(await loadReleases()).toEqual(demoFallback);
   });
 
   it("falls back entirely to demo when a live row cannot be mapped", async () => {
-    order.mockResolvedValue({
+    current.mockResolvedValue({
       data: [row, { ...row, id: "bad-row", release_timezone: "Not/AZone" }],
       error: null,
     });
+
+    expect(await loadReleases()).toEqual(demoFallback);
+  });
+
+  it("asks for upcoming and past releases separately, so old ones cannot crowd out new ones", async () => {
+    current.mockResolvedValue({ data: [row], error: null });
+    past.mockResolvedValue({ data: [{ ...row, id: "old" }], error: null });
+
+    const { releases } = await loadReleases();
+
+    expect(releases.map(({ id }) => id)).toEqual([row.id, "old"]);
+    expect(filters[0]).toMatch(/release_at\.is\.null,status\.eq\.postponed$/);
+  });
+
+  it("falls back entirely to demo when only the past releases fail", async () => {
+    current.mockResolvedValue({ data: [row], error: null });
+    past.mockResolvedValue({ data: null, error: { message: "timeout" } });
 
     expect(await loadReleases()).toEqual(demoFallback);
   });

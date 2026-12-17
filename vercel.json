@@ -3,6 +3,7 @@
   "framework": "vite",
   "rewrites": [
     { "source": "/editor", "destination": "/index.html" },
+    { "source": "/settings/notifications", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/index.html" },
     { "source": "/terms", "destination": "/index.html" }
   ],
@@ -23,6 +24,10 @@
     },
     {
       "source": "/editor",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
+      "source": "/settings/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ]

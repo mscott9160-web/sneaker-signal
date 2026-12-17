@@ -240,6 +240,14 @@ Run by an operator. Keep backups outside this public repository; they contain us
 
 A recovery into a new hosted project has not been practiced.
 
+### Changing the Domain
+
+1. Add the domain to the Vercel project and wait until it loads over HTTPS.
+2. In Supabase, under Authentication, URL Configuration, set the Site URL to the new address. Add the new `/editor` and `/settings/notifications` addresses to the redirect list. Sign-in links use the Site URL when an address is not on that list.
+3. Replace `https://sneaker-signal.vercel.app` in `index.html`, `public/robots.txt`, `public/sitemap.xml`, and `scripts/check-site.mjs`.
+4. Update the `APP_URL` function secret, which reminder emails use for links.
+5. Sign in once from a phone and share one release link to check the preview.
+
 ### Downtime Alert
 
 `.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs, and it pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
