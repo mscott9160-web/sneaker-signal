@@ -3,7 +3,7 @@ import "./App.css";
 import { AccountSignIn } from "./AccountSignIn";
 import { demoReleases, loadReleases, type Release } from "./release-data";
 import { useReleaseLink } from "./release-link";
-import { catalogLoadFailure } from "./release-model";
+import { catalogLoadFailure, matchesSearch } from "./release-model";
 import {
   emptyCatalogMessage,
   releasesForTab,
@@ -93,9 +93,7 @@ function App() {
   };
   const noticeFor = (id: string) => (notice?.releaseId === id ? notice : undefined);
   const visibleReleases = useMemo(() => {
-    const matches = releases.filter((release) =>
-      `${release.brand} ${release.name}`.toLowerCase().includes(search.trim().toLowerCase()),
-    );
+    const matches = releases.filter((release) => matchesSearch(release, search));
     return releasesForTab(matches, activeTab, saved);
   }, [activeTab, releases, saved, search]);
   const selectedRelease = loading ? undefined : releases.find((item) => item.id === releaseId);

@@ -98,3 +98,4 @@ emails, and keys, because this file is public.
 | 2026-12-17 | A failed test left a test server connected to the live database, read-only | The test did not check its address. Nothing was changed. Browser tests now refuse any address that is not local |
 | 2026-12-17 | Saving while signed out showed its message at the top of the page, away from the release | The message now appears beside the release with a link to sign-in |
 | 2026-12-17 | A confirmed release could list a store as only "Tentative" | The store label now says "Availability not confirmed" |
+| 2026-12-17 | Searching for a nickname such as "Pink Thunder" found nothing | Search ignored the colorway, where nicknames are stored. It now checks it, with words in any order |

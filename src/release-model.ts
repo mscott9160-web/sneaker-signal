@@ -1,10 +1,3 @@
-export type ReleaseRecord = {
-  id: number;
-  brand: string;
-  name: string;
-  status: string;
-};
-
 export const VERIFIED_STATUSES = ["confirmed", "restock"] as const;
 
 export function catalogLoadFailure<T>() {
@@ -16,17 +9,17 @@ export function catalogLoadFailure<T>() {
   };
 }
 
-export function filterReleases(
-  releases: ReleaseRecord[],
+const searchable = (text: string) => text.toLowerCase().replace(/['’]/g, "");
+
+/** True when every word appears in the brand, name, or colorway, which often holds the nickname. */
+export function matchesSearch(
+  release: { brand: string; name: string; color: string },
   search: string,
-  savedIds: number[],
-  savedOnly: boolean,
 ) {
-  const query = search.trim().toLowerCase();
-  const matches = releases.filter((release) =>
-    `${release.brand} ${release.name}`.toLowerCase().includes(query),
-  );
-  return savedOnly ? matches.filter((release) => savedIds.includes(release.id)) : matches;
+  const text = searchable(`${release.brand} ${release.name} ${release.color}`);
+  return searchable(search)
+    .split(/\s+/)
+    .every((word) => text.includes(word));
 }
 
 export function isVerifiedRelease(status: string) {
