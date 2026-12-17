@@ -66,6 +66,7 @@ export function constantTimeEqual(left: string, right: string) {
   return difference === 0;
 }
 
+/** Sends real email only when DRY_RUN is exactly "false", so a missing setting stays safe. */
 export function isDryRunEnabled(value: string | undefined) {
-  return value === "true";
+  return value !== "false";
 }

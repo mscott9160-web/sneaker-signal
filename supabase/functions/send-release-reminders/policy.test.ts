@@ -44,10 +44,10 @@ describe("reminder delivery policy", () => {
     expect(constantTimeEqual("secret", "secre")).toBe(false);
   });
 
-  it("only enables dry run with the literal true value", () => {
-    expect(isDryRunEnabled("true")).toBe(true);
-    expect(isDryRunEnabled(undefined)).toBe(false);
-    expect(isDryRunEnabled("1")).toBe(false);
+  it("stays in dry run unless the setting is exactly false", () => {
+    for (const value of ["true", undefined, "", "1", "False"])
+      expect(isDryRunEnabled(value)).toBe(true);
+    expect(isDryRunEnabled("false")).toBe(false);
   });
 
   it("falls back safely from invalid preference timezones", () => {
