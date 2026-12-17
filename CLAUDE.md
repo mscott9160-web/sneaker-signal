@@ -48,7 +48,11 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 
 - `src/Root.tsx`, `src/routes.ts`: serve the release desk at `/editor` and the app everywhere else.
 - `src/LegalPages.tsx`, `src/SiteFooter.tsx`: privacy, terms, and footer links.
-- `src/App.tsx`: the public UI. `src/AccountSignIn.tsx`: its only email form.
+- `src/App.tsx`: the release list. `src/ReleaseCard.tsx`, `src/ReleaseDialog.tsx`: one release, with
+  wording in `src/release-format.ts`. `src/release-link.ts`: shareable links and the Back button.
+- `src/AccountSignIn.tsx`: the only visitor email form. `src/useAccount.ts`: who is signed in.
+- `src/NotificationSettings.tsx`: `/settings/notifications`, which reminder emails link to.
+- `public/`: icons, share image, web app manifest, `robots.txt`, and the 404 page.
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).
 - `src/draft-import.ts` (checks), `src/DraftImport.tsx` (preview): load an AI research file as drafts.
@@ -121,7 +125,8 @@ As of 2026-12-17:
   was published there on 2026-12-17.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
   brand links must be on the brand's own site. Deployed 2026-12-17.
-- All 16 migrations are applied to the hosted project. It has one editor.
+- 16 of 17 migrations are applied to the hosted project. `202612170002` (editor account deletion) is
+  not. It has one editor.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
