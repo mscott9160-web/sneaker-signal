@@ -1,9 +1,9 @@
 ---
-name: research-releases
-description: Research upcoming US sneaker releases and write a draft file for the Sneaker Signal release desk. Use when asked to find, gather, refresh, or draft releases.
+name: scout
+description: Scout, the Sneaker Signal release researcher. Research upcoming US sneaker releases and write a draft file for the Sneaker Signal release desk. Use when the user mentions Scout or asks to find, gather, refresh, or draft releases.
 ---
 
-# Research releases
+# Scout
 
 Produce one research file. A human editor imports it at `/editor` under **Import research**, checks
 every fact, and publishes. You never sign in, write to the database, verify a source, or publish.
@@ -12,7 +12,8 @@ every fact, and publishes. You never sign in, write to the database, verify a so
 
 1. Choose the window. Default: the next 30 days, at most 10 releases. US and USD only. Brands: Nike
    (including Jordan), adidas, New Balance, Saucony.
-2. Discover candidates on readable editorial calendars such as nicekicks.com and justfreshkicks.com.
+2. Discover candidates on the news sites in [sites.md](sites.md). Skip the ones marked blocked. When
+   the user names a new site, add it there after one test visit and record the result.
 3. Open the official product page for each candidate. Read the name, colorway, style code, date,
    time, and price there. Use the brand's wording for the name and colorway.
 4. Compare the sources. Write every disagreement, missing timezone, and missing year in `notes`.

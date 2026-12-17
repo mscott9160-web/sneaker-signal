@@ -51,7 +51,8 @@ bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).
 - `src/draft-import.ts` (checks), `src/DraftImport.tsx` (preview): load an AI research file as drafts.
-- `.claude/skills/research-releases/`: how an agent researches releases and writes that file.
+- `.claude/skills/scout/`: Scout, the agent that researches releases and writes that file. Its site
+  list is `sites.md`.
 - `src/release-data.ts`: `Release` types, `demoReleases`, `toRelease()`, `loadReleases()`.
 - `src/release-model.ts`: filtering and verified-status rules.
 - `src/release-timing.ts`: Upcoming, This week, Past, and Saved tabs, by each release's timezone.
