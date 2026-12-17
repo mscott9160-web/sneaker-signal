@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { PhotoFallback } from "./PhotoFallback";
 import { isSafeRetailerUrl, sourceCheckLabel, type Release } from "./release-data";
 import {
-  formatLastChecked,
+  availabilityLabel,
+  formatCheckedDate,
   formatReleaseDateTime,
   formatRetailerTime,
   retailerActionLabel,
   sourceTypeLabel,
 } from "./release-format";
 import { releasePath } from "./release-link";
+import { SaveNoticeMessage } from "./SaveNoticeMessage";
 import { StatusTag } from "./StatusTag";
+import type { SaveNotice } from "./useSavedReleases";
 
 function ShareButton({ release }: { release: Release }) {
   const [message, setMessage] = useState("");
@@ -28,16 +31,32 @@ function ShareButton({ release }: { release: Release }) {
     }
   };
   return (
-    <div className="share">
+    <>
       <button onClick={share}>Share this release</button>
       <span role="status">{message}</span>
-    </div>
+    </>
   );
 }
 
-type Props = { release: Release; returnFocusTo: HTMLElement | null; onClose: () => void };
+type Props = {
+  release: Release;
+  saved: boolean;
+  notice: SaveNotice | undefined;
+  onSignIn: () => void;
+  onToggleSaved: () => void;
+  returnFocusTo: HTMLElement | null;
+  onClose: () => void;
+};
 
-export function ReleaseDialog({ release, returnFocusTo, onClose }: Props) {
+export function ReleaseDialog({
+  release,
+  saved,
+  notice,
+  onSignIn,
+  onToggleSaved,
+  returnFocusTo,
+  onClose,
+}: Props) {
   const dialog = useRef<HTMLElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -115,17 +134,46 @@ export function ReleaseDialog({ release, returnFocusTo, onClose }: Props) {
               </dd>
             </div>
             <div>
-              <dt>Accuracy</dt>
-              <dd>{formatLastChecked(release.lastVerifiedAt)}</dd>
+              <dt>Last checked</dt>
+              <dd>{formatCheckedDate(release.lastVerifiedAt)}</dd>
             </div>
             <div>
               <dt>Price</dt>
-              <dd>
-                {release.price} {release.currency}
-              </dd>
+              <dd>{release.price === "TBC" ? "TBC" : `${release.price} ${release.currency}`}</dd>
             </div>
           </dl>
-          <ShareButton release={release} />
+          <div className="retailer-state">
+            <h3 className="kicker">OFFICIAL RETAILERS</h3>
+            {release.retailers.length > 0 ? (
+              <ul>
+                {release.retailers.map((retailer) => (
+                  <li key={retailer.url}>
+                    <div>
+                      <strong>{retailer.name}</strong>
+                      <small>{availabilityLabel(retailer.availabilityStatus)}</small>
+                      <small>{formatRetailerTime(retailer, release)}</small>
+                    </div>
+                    {isSafeRetailerUrl(retailer.url) ? (
+                      <a href={retailer.url} target="_blank" rel="noreferrer">
+                        {retailerActionLabel(retailer, release)} <span aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      <span className="action-unavailable">Link unavailable</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Official launch links are not available yet.</p>
+            )}
+          </div>
+          <div className="dialog-actions">
+            <button aria-pressed={saved} onClick={onToggleSaved}>
+              {saved ? "♥ Saved" : "♡ Save this release"}
+            </button>
+            <ShareButton release={release} />
+          </div>
+          <SaveNoticeMessage notice={notice} onSignIn={onSignIn} />
           <div className="source-state">
             <h3 className="kicker">SOURCES</h3>
             {release.sources.length > 0 ? (
@@ -149,31 +197,6 @@ export function ReleaseDialog({ release, returnFocusTo, onClose }: Props) {
               </ul>
             ) : (
               <p>No sources are listed for this release.</p>
-            )}
-          </div>
-          <div className="retailer-state">
-            <h3 className="kicker">OFFICIAL RETAILERS</h3>
-            {release.retailers.length > 0 ? (
-              <ul>
-                {release.retailers.map((retailer) => (
-                  <li key={retailer.url}>
-                    <div>
-                      <strong>{retailer.name}</strong>
-                      <small>{retailer.availabilityStatus.replace("_", " ")}</small>
-                      <small>{formatRetailerTime(retailer, release)}</small>
-                    </div>
-                    {isSafeRetailerUrl(retailer.url) ? (
-                      <a href={retailer.url} target="_blank" rel="noreferrer">
-                        {retailerActionLabel(retailer, release)} <span aria-hidden="true">↗</span>
-                      </a>
-                    ) : (
-                      <span className="action-unavailable">Link unavailable</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>Official launch links are not available yet.</p>
             )}
           </div>
         </div>

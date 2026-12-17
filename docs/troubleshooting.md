@@ -95,3 +95,4 @@ emails, and keys, because this file is public.
 | 2026-12-17 | "Shop" showed before launch day and on cancelled releases | The label ignored the launch time and status. Fixed in pull request 13 |
 | 2026-12-17 | A store with a different launch day showed only a time | The date was left out. Fixed in pull request 13 |
 | 2026-12-17 | The automatic site check first ran about four hours after it was added | GitHub delays scheduled jobs. A second monitoring service is planned |
+| 2026-12-17 | A failed test left a test server connected to the live database, read-only | The test did not check its address. Nothing was changed. Browser tests now refuse any address that is not local |

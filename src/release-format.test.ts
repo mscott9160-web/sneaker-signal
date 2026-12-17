@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  availabilityLabel,
+  formatCheckedDate,
   formatLastChecked,
   formatReleaseDateTime,
   formatRetailerTime,
@@ -60,6 +62,13 @@ describe("release wording", () => {
     const text = "Fri, Dec 25, 10:00 AM EST";
     expect(formatRetailerTime(later, { ...release, status: "postponed" }, now)).toBe(text);
     expect(formatRetailerTime(later, { ...release, status: "cancelled" }, now)).toBe(`Was ${text}`);
+  });
+
+  it("labels store availability and unchecked releases plainly", () => {
+    expect(availabilityLabel("tentative")).toBe("Availability not confirmed");
+    expect(availabilityLabel("sold_out")).toBe("sold out");
+    expect(formatCheckedDate("2026-12-18T02:00:00Z")).toBe("Dec 17, 2026");
+    expect(formatCheckedDate(null)).toBe("Not yet");
   });
 
   it("offers to shop only once buying is possible", () => {

@@ -7,17 +7,21 @@ import {
   retailerActionLabel,
 } from "./release-format";
 import { isPlannedDateDropped } from "./release-timing";
+import { SaveNoticeMessage } from "./SaveNoticeMessage";
 import { StatusTag } from "./StatusTag";
+import type { SaveNotice } from "./useSavedReleases";
 
 type Props = {
   release: Release;
   saved: boolean;
+  notice: SaveNotice | undefined;
+  onSignIn: () => void;
   onToggleSaved: () => void;
   onOpen: (trigger: HTMLElement) => void;
 };
 
 /** The name is the card's one main button. Its click area covers the card, below save and shop. */
-export function ReleaseCard({ release, saved, onToggleSaved, onOpen }: Props) {
+export function ReleaseCard({ release, saved, notice, onSignIn, onToggleSaved, onOpen }: Props) {
   const retailer = release.retailers.find((item) => isSafeRetailerUrl(item.url));
   const action = retailer && retailerActionLabel(retailer, release);
   return (
@@ -46,6 +50,7 @@ export function ReleaseCard({ release, saved, onToggleSaved, onOpen }: Props) {
           <span>{release.month}</span>
         </span>
       </div>
+      <SaveNoticeMessage notice={notice} onSignIn={onSignIn} />
       <div className="release-info">
         <div>
           <p className="brand">{release.brand}</p>
