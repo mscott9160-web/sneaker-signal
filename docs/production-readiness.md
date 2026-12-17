@@ -172,9 +172,9 @@ The repository intentionally does not create this job in a migration. A migratio
 
 1. Deploy the function with `DRY_RUN=true` and the production server secrets except that no email is sent while this flag is enabled.
 2. Create the Vault secret with the exact same random value configured as the function's `REMINDER_FUNCTION_SECRET`. Never paste that value into the SQL file, a migration, browser code, or logs.
-3. Invoke the deployed function manually with `POST`, `Content-Type: application/json`, and `x-reminder-secret`. Confirm a `200` response containing `"dry_run":true`, and confirm `sent` is `0`.
+3. Invoke the deployed function manually with `POST`, `Content-Type: application/json`, and `x-reminder-secret`. Confirm a `200` response containing `"dry_run":true`, and confirm `sent` is `0`. `would_send` counts the reminders that were due.
 4. Run [docs/reminder-scheduler.sql](reminder-scheduler.sql) once in the production SQL Editor. Confirm the job exists in Dashboard -> Integrations -> Cron and inspect `net._http_response` or the function logs after the next hourly run.
-5. Set `DRY_RUN=false` (or remove it) only after the dry-run response, function logs, candidate data, and provider configuration are verified. Invoke once manually and confirm the expected delivery and `release_reminder_deliveries` state before relying on the hourly job.
+5. Set `DRY_RUN=false` (any other value, or none, stays in dry run) only after the dry-run response, function logs, candidate data, and provider configuration are verified. Invoke once manually and confirm the expected delivery and `release_reminder_deliveries` state before relying on the hourly job.
 
 The scheduler sends only `Content-Type: application/json` and the protected `x-reminder-secret` header. It does not send a service-role key or browser `Authorization` header. Keep the function deployed with `--no-verify-jwt`; the function's dedicated secret is its invocation control. Treat the Vault secret and the function environment value as one credential pair and rotate both together.
 
@@ -239,6 +239,10 @@ Run by an operator. Keep backups outside this public repository; they contain us
    - Update the Vercel settings and the allowed address in `vercel.json` to the new project.
 
 A recovery into a new hosted project has not been practiced.
+
+### Downtime Alert
+
+`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs, and it pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
 
 ### Sign-in Email
 

@@ -30,6 +30,8 @@ type ReleaseRow = {
   product_id: string;
   release_at: string;
   release_timezone: string;
+  editorial_status: string;
+  status: string;
 };
 
 type ProductRow = {
@@ -74,7 +76,7 @@ Deno.serve(async (request) => {
       ? { data: [], error: null }
       : await admin
           .from("releases")
-          .select("id, product_id, release_at, release_timezone")
+          .select("id, product_id, release_at, release_timezone, editorial_status, status")
           .in("id", releaseIds)
           .eq("editorial_status", "published")
           .eq("status", "confirmed")
@@ -126,6 +128,7 @@ Deno.serve(async (request) => {
 
   let sent = 0;
   let skipped = 0;
+  let wouldSend = 0;
   for (const row of (candidates ?? []) as unknown as Array<
     Candidate & {
       releases: { release_at: string; release_timezone: string; products: Candidate["product"] };
@@ -163,7 +166,7 @@ Deno.serve(async (request) => {
       }
 
       if (dryRun) {
-        skipped++;
+        wouldSend++;
         continue;
       }
       const { data: delivery, error: claimError } = await admin
@@ -260,5 +263,5 @@ Deno.serve(async (request) => {
     }
   }
 
-  return json({ dry_run: dryRun, sent, skipped });
+  return json({ dry_run: dryRun, sent, skipped, would_send: wouldSend });
 });
