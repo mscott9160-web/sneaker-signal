@@ -209,6 +209,24 @@ begin
 end $$;
 reset role;
 
+-- 6. Deleting an editor's account keeps the change history and only removes the link to the person.
+do $$
+declare
+  before_count integer;
+begin
+  select count(*) into before_count from public.editorial_changes
+  where editor_id = '00000000-0000-4000-8000-00000000000e';
+  if before_count = 0 then
+    raise exception 'the test editor has no history to keep';
+  end if;
+  delete from auth.users where id = '00000000-0000-4000-8000-00000000000e';
+  if exists (select 1 from public.editorial_changes
+    where editor_id = '00000000-0000-4000-8000-00000000000e')
+    or (select count(*) from public.editorial_changes where editor_id is null) < before_count then
+    raise exception 'deleting an editor lost or kept the wrong history';
+  end if;
+end $$;
+
 rollback;
 
 \echo 'Editorial workflow checks passed.'
