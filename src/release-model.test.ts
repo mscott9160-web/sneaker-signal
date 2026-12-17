@@ -1,20 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  catalogLoadFailure,
-  filterReleases,
-  isVerifiedRelease,
-  type ReleaseRecord,
-} from "./release-model";
-
-const releases: ReleaseRecord[] = [
-  { id: 1, brand: "NIKE", name: "Air Max 95 OG", status: "confirmed" },
-  { id: 2, brand: "ADIDAS", name: "Samba OG Wales Bonner", status: "tentative" },
-  { id: 3, brand: "NEW BALANCE", name: "990v6 Made in USA", status: "restock" },
-];
+import { catalogLoadFailure, isVerifiedRelease, matchesSearch } from "./release-model";
 
 describe("release model", () => {
   it("returns a retryable unavailable state after an unexpected catalog load failure", () => {
-    expect(catalogLoadFailure<ReleaseRecord>()).toEqual({
+    expect(catalogLoadFailure()).toEqual({
       releases: [],
       loading: false,
       loadError: "Releases are unavailable right now. Please try again.",
@@ -22,12 +11,12 @@ describe("release model", () => {
     });
   });
 
-  it("filters by brand and product name while ignoring case and surrounding whitespace", () => {
-    expect(filterReleases(releases, "  samba  ", [], false)).toEqual([releases[1]]);
-  });
-
-  it("limits results to saved releases when saved mode is active", () => {
-    expect(filterReleases(releases, "", [3], true)).toEqual([releases[2]]);
+  it("finds a release by brand, name, or nickname, in any order", () => {
+    const release = { brand: "NIKE", name: "Women's Air Jordan 4", color: "Pink Thunder" };
+    for (const search of ["", "  jordan  ", "Pink", "pink jordan", "womens", "Women’s nike"])
+      expect(matchesSearch(release, search), search).toBe(true);
+    for (const search of ["samba", "pink samba"])
+      expect(matchesSearch(release, search), search).toBe(false);
   });
 
   it("recognizes only confirmed releases and restocks as verified", () => {
