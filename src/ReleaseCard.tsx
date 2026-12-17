@@ -6,7 +6,8 @@ import {
   formatRetailerTime,
   retailerActionLabel,
 } from "./release-format";
-import { isPastRelease, releaseStatusLabel } from "./release-timing";
+import { isPlannedDateDropped } from "./release-timing";
+import { StatusTag } from "./StatusTag";
 
 type Props = {
   release: Release;
@@ -18,6 +19,7 @@ type Props = {
 /** The name is the card's one main button. Its click area covers the card, below save and shop. */
 export function ReleaseCard({ release, saved, onToggleSaved, onOpen }: Props) {
   const retailer = release.retailers.find((item) => isSafeRetailerUrl(item.url));
+  const action = retailer && retailerActionLabel(retailer, release);
   return (
     <article className="release-card">
       <div className="release-image" style={{ backgroundColor: release.accent }}>
@@ -38,9 +40,10 @@ export function ReleaseCard({ release, saved, onToggleSaved, onOpen }: Props) {
         >
           {saved ? "♥" : "♡"}
         </button>
-        <span className="release-date">
+        <span className={`release-date ${isPlannedDateDropped(release) ? "dropped" : ""}`}>
+          {release.status === "tentative" && release.releaseDate && <small>Expected</small>}
           <b>{release.day}</b>
-          {release.month}
+          <span>{release.month}</span>
         </span>
       </div>
       <div className="release-info">
@@ -59,7 +62,7 @@ export function ReleaseCard({ release, saved, onToggleSaved, onOpen }: Props) {
         </div>
         <div className="release-meta">
           <strong>{release.price}</strong>
-          <span>{releaseStatusLabel(release)}</span>
+          <StatusTag release={release} />
         </div>
       </div>
       <div className="release-signal">
@@ -72,14 +75,9 @@ export function ReleaseCard({ release, saved, onToggleSaved, onOpen }: Props) {
             href={retailer.url}
             target="_blank"
             rel="noreferrer"
-            aria-label={`${retailerActionLabel(retailer.launchType, retailer.availabilityStatus, isPastRelease(release))}: ${release.name} at ${retailer.name} (opens in a new tab)`}
+            aria-label={`${action}: ${release.name}${action?.includes(retailer.name) ? "" : ` at ${retailer.name}`} (opens in a new tab)`}
           >
-            {retailerActionLabel(
-              retailer.launchType,
-              retailer.availabilityStatus,
-              isPastRelease(release),
-            )}{" "}
-            <b aria-hidden="true">↗</b>
+            {action} <b aria-hidden="true">↗</b>
           </a>
         ) : (
           <span className="action-unavailable">No launch link yet</span>

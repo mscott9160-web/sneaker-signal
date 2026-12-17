@@ -9,7 +9,7 @@ import {
   sourceTypeLabel,
 } from "./release-format";
 import { releasePath } from "./release-link";
-import { isPastRelease, releaseStatusLabel } from "./release-timing";
+import { StatusTag } from "./StatusTag";
 
 function ShareButton({ release }: { release: Release }) {
   const [message, setMessage] = useState("");
@@ -71,7 +71,6 @@ export function ReleaseDialog({ release, returnFocusTo, onClose }: Props) {
     };
   }, [returnFocusTo]);
 
-  const past = isPastRelease(release);
   return (
     <div
       className="release-dialog-backdrop"
@@ -111,7 +110,9 @@ export function ReleaseDialog({ release, returnFocusTo, onClose }: Props) {
           <dl className="dialog-details">
             <div>
               <dt>Status</dt>
-              <dd>{releaseStatusLabel(release)}</dd>
+              <dd>
+                <StatusTag release={release} />
+              </dd>
             </div>
             <div>
               <dt>Accuracy</dt>
@@ -163,12 +164,7 @@ export function ReleaseDialog({ release, returnFocusTo, onClose }: Props) {
                     </div>
                     {isSafeRetailerUrl(retailer.url) ? (
                       <a href={retailer.url} target="_blank" rel="noreferrer">
-                        {retailerActionLabel(
-                          retailer.launchType,
-                          retailer.availabilityStatus,
-                          past,
-                        )}{" "}
-                        <span aria-hidden="true">↗</span>
+                        {retailerActionLabel(retailer, release)} <span aria-hidden="true">↗</span>
                       </a>
                     ) : (
                       <span className="action-unavailable">Link unavailable</span>
