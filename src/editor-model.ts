@@ -185,3 +185,16 @@ export function formToFields(form: ReleaseForm, original: ReleaseForm | null) {
     fields.release_at = localInputToIso(form.launch_local, form.release_timezone);
   return fields;
 }
+
+export function describeLaunch(releaseAt: string | null, timeZone: string) {
+  if (!releaseAt) return "Launch date to be confirmed";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(new Date(releaseAt));
+}
