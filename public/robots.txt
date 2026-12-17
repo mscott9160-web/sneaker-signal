@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sneaker-signal.vercel.app/sitemap.xml
