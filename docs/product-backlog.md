@@ -140,7 +140,7 @@
 
 ## Explicit Blockers
 
-1. **The hosted project has no editor and no published releases.** All 15 migrations are applied there as of 2026-12-15. Signed-out catalog reads work and return no releases; private tables refuse signed-out reads. The publishing workflow has not been exercised there.
+1. **The hosted project has no published releases.** It has one editor (assigned 2026-12-17) and all 15 migrations. Signed-out catalog reads work and return no releases; private tables refuse signed-out reads. The publishing workflow has not been exercised there.
 2. **The catalog loads every published release, oldest first, up to the API limit of 1,000 rows.** Past that limit, upcoming releases would be the ones cut off. Page or limit past releases before the catalog gets that large. Past releases now have their own tab, and demo dates move with the calendar (checked 2026-12-15).
 3. **The UI can still fall back to demo releases.** Live catalog configuration, approved seed data, and an end-to-end live read check are required before production catalog claims.
 4. **Authenticated save and preference workflows are not end-to-end proven.** Contracts and grants exist, but browser flows, RLS isolation, and persistence across sessions/devices remain open.
@@ -156,10 +156,12 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 
 **Slice: let an editor publish real releases on the hosted project (rest of SS-002, SS-003, SS-010).**
 
-1. Merge the security headers and legal pages. (Pull requests 1 to 4 were merged on 2026-12-15.)
-2. Choose a public contact address (the owner approved the privacy and terms text on 2026-12-15), and create the Vercel project with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_CONTACT_EMAIL`. Deleting an editor's account is blocked while `editorial_changes` refers to it; decide how to handle that before promising deletion to editors.
-3. With operator approval: assign one editor on the hosted project, and add the site's `/editor` URL to the Supabase Auth redirect allow list once the site has an address.
+1. Done 2026-12-15: security headers and legal pages merged.
+2. Done 2026-12-17: the Vercel project is live at https://sneaker-signal.vercel.app with a temporary contact address. Deleting an editor's account is blocked while `editorial_changes` refers to it; decide how to handle that before promising deletion to editors.
+3. Done 2026-12-17: one hosted editor is assigned, and the owner confirmed that sign-in opens the release desk.
 4. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
 5. Confirm the deployed app labels those releases as live.
+6. Merge the research import (`/editor`, **Import research**). Before running research on a schedule, check that the calendar sites' terms allow it, and estimate the cost. adidas, New Balance, and Sneaker News refuse automated visits, so an editor must check those by hand.
+7. Prove that sign-in email reaches visitors outside the Supabase team, which may need a custom email provider.
 
 Do not enable live email until Gate B is evidenced.

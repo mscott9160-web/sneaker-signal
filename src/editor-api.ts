@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ReleaseDraft } from "./draft-import";
 import type { EditorRelease } from "./editor-model";
 import { supabase } from "./supabase-client";
 
@@ -107,3 +108,38 @@ export const publishRelease = (releaseId: string) =>
 
 export const archiveRelease = (releaseId: string, reason: string) =>
   call<null>("editor_archive_release", { p_release_id: releaseId, p_reason: reason });
+
+/** Saves research as drafts that still need review. It never verifies a source or publishes. */
+export async function importDrafts(
+  drafts: ReleaseDraft[],
+  data: Pick<EditorData, "brands" | "retailers">,
+): Promise<Result<{ saved: number; problems: string[] }>> {
+  let saved = 0;
+  const problems: string[] = [];
+  for (const draft of drafts) {
+    const release = await saveRelease(
+      draft.fields,
+      null,
+      `Imported AI-assisted research. ${draft.notes}`.trim(),
+    );
+    if (!release.data) {
+      problems.push(`${draft.name} was not saved: ${release.error}`);
+      continue;
+    }
+    saved += 1;
+    const id = release.data;
+    const missing: string[] = [];
+    if (draft.retailer_url) {
+      // Each brand is also its own official retailer, under the same name.
+      const brand = data.brands.find((item) => item.slug === draft.brand);
+      const retailer = data.retailers.find((item) => item.name === brand?.name);
+      const linked = retailer && (await setRetailerLaunch(id, retailer.id, draft.retailer_url));
+      if (!linked || linked.error) missing.push("retailer link");
+    }
+    for (const source of draft.sources)
+      if ((await attachSource(id, source)).error) missing.push(`${source.publisher} source`);
+    if (missing.length)
+      problems.push(`${draft.name} was saved, but add this by hand: ${missing.join(", ")}`);
+  }
+  return { data: { saved, problems }, error: null };
+}

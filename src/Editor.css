@@ -290,3 +290,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+.editor-import {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.editor-import summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+.editor-import summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.editor-import article a {
+  display: inline-block;
+  min-height: 44px;
+  margin-right: 16px;
+  line-height: 44px;
+}
+.editor-import article > p:first-child {
+  display: block;
+}
+.editor-import > .editor-hint {
+  margin: 16px 0 8px;
+}

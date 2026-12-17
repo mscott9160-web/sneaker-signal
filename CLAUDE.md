@@ -50,6 +50,9 @@ bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
 - `src/App.tsx`: the public UI. `src/AccountSignIn.tsx`: its only email form.
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).
+- `src/draft-import.ts` (checks), `src/DraftImport.tsx` (preview): load an AI research file as drafts.
+- `.claude/skills/scout/`: Scout, the agent that researches releases and writes that file. Its site
+  list is `sites.md`.
 - `src/release-data.ts`: `Release` types, `demoReleases`, `toRelease()`, `loadReleases()`.
 - `src/release-model.ts`: filtering and verified-status rules.
 - `src/release-timing.ts`: Upcoming, This week, Past, and Saved tabs, by each release's timezone.
@@ -109,20 +112,24 @@ Source tiers, where the higher tier wins on factual fields:
 
 ## Current status / next slice
 
-As of 2026-12-15:
+As of 2026-12-17:
 
 - Lint, format, tests, and build pass. Local migrations, `db lint`, and all SQL tests pass.
 - Editors can save, source, review, publish, correct, and archive releases at `/editor`. Tested
-  locally in a browser, not yet on the hosted project.
-- All 15 migrations are applied to the hosted project. It has no editor and no published releases yet.
+  locally in a browser. The owner can open the hosted release desk; nothing is published there yet.
+- Editors can import a research file as unverified drafts. The agent has no database access, and
+  brand links must be on the brand's own site. Tested locally, not yet deployed.
+- All 15 migrations are applied to the hosted project. It has one editor and no
+  published releases yet.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
 - The owner approved `/privacy` and `/terms` on 2026-12-15. Get approval again and update them before any change to
   data use, email, affiliate links, or providers. `VITE_CONTACT_EMAIL` must be set before launch.
 - `vercel.json` allows only the hosted Supabase project and listed page paths. Update it when either
-  changes. The site has no Vercel project yet.
-- Next: assign a hosted editor, deploy the site, and publish real releases. See the backlog.
+  changes. The site is live at https://sneaker-signal.vercel.app, and every merge to `main` deploys it.
+- Next: publish real releases, and prove sign-in email works for visitors outside the Supabase team.
+  See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. Billing is not started.

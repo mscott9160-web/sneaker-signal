@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import "./Editor.css";
+import { DraftImport } from "./DraftImport";
 import { checkIsEditor, loadEditorData, type EditorData } from "./editor-api";
 import { EditorRelease, type RunAction } from "./EditorRelease";
-import { filterFor, humanize, type EditorFilter } from "./editor-model";
+import { describeLaunch, filterFor, humanize, type EditorFilter } from "./editor-model";
 import { routePaths } from "./routes";
 import { supabase } from "./supabase-client";
 
@@ -214,6 +215,7 @@ function ReleaseDesk() {
           ))}
         </div>
         {!selected && <Status message={message} />}
+        {data && <DraftImport data={data} busy={busy} run={run} />}
         {!data && !busy && <button onClick={() => void reload()}>Try again</button>}
         {!data && busy && <p role="status">Loading releases...</p>}
         {data && visible.length === 0 && <p>No {filter} yet.</p>}
@@ -284,17 +286,4 @@ function Status({ message }: { message: Message | null }) {
       {message.text}
     </p>
   ) : null;
-}
-
-function describeLaunch(releaseAt: string | null, timeZone: string) {
-  if (!releaseAt) return "Launch date to be confirmed";
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(new Date(releaseAt));
 }
