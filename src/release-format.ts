@@ -49,14 +49,23 @@ export function formatRetailerTime(
   return withCertainty(`${date}, ${time}`, launch, now);
 }
 
-/** Says when an editor last checked a release. It does not claim that the launch is certain. */
-export function formatLastChecked(timestamp: string | null) {
-  if (!timestamp) return "Not checked yet";
-  const date = new Intl.DateTimeFormat("en-US", {
+/** The day an editor last checked a release, in US Eastern time. */
+export function formatCheckedDate(timestamp: string | null) {
+  if (!timestamp) return "Not yet";
+  return new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeZone: "America/New_York",
-  });
-  return `Last checked ${date.format(new Date(timestamp))}`;
+  }).format(new Date(timestamp));
+}
+
+/** Says when an editor last checked a release. It does not claim that the launch is certain. */
+export function formatLastChecked(timestamp: string | null) {
+  return timestamp ? `Last checked ${formatCheckedDate(timestamp)}` : "Not checked yet";
+}
+
+/** "Tentative" alone, beside a confirmed release, would look like a contradiction. */
+export function availabilityLabel(status: string) {
+  return status === "tentative" ? "Availability not confirmed" : status.replace(/_/g, " ");
 }
 
 /** "Shop" promises that the shoe can be bought now, so it needs a verified launch that started. */

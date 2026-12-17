@@ -9,6 +9,10 @@ Add a site by adding a row. Official brand sites confirm facts. News sites only 
 | Nice Kicks | https://www.nicekicks.com/sneaker-release-dates/ | Works |
 | Just Fresh Kicks | https://justfreshkicks.com/sneaker-release-dates/ | Works |
 | Sneaker News | https://sneakernews.com/release-dates/ | Blocked, editor checks by hand |
+| Gear Patrol | https://www.gearpatrol.com/footwear/ | Works |
+| Hypebeast | https://hypebeast.com/footwear | Article pages work |
+| Running Warehouse (a store) | https://www.runningwarehouse.com/ | Works |
+| Sole Retriever, GearJunkie | Not used | Blocked |
 
 ## Official brand sites
 
@@ -17,7 +21,7 @@ Add a site by adding a row. Official brand sites confirm facts. News sites only 
 | Nike and Jordan | https://www.nike.com/launch?s=upcoming | Works |
 | adidas | https://www.adidas.com/us/release-dates | Blocked, editor checks by hand |
 | New Balance | https://www.newbalance.com/launch-calendar/ | Blocked, editor checks by hand |
-| Saucony | https://www.saucony.com/en/collections/launch-calendar/ | Not checked |
+| Saucony | https://www.saucony.com/en/ | The old launch calendar address is gone. Home page not checked |
 | ASICS | https://www.asics.com/us/en-us/ | Blocked, editor checks by hand |
 | PUMA | https://us.puma.com/us/en | Home page works |
 | Reebok | https://www.reebok.com/ | Home page works |

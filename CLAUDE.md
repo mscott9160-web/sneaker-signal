@@ -51,6 +51,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 - `src/App.tsx`: the release list. `src/ReleaseCard.tsx`, `src/ReleaseDialog.tsx`: one release, with
   wording in `src/release-format.ts`. `src/release-link.ts`: shareable links and the Back button.
 - `src/Wordmark.tsx`: the site name and logo. `src/StatusTag.tsx`: the label for each launch state.
+- `src/useSavedReleases.ts`: saving, with its message shown beside the release
+  (`src/SaveNoticeMessage.tsx`).
 - `src/AccountSignIn.tsx`: the only visitor email form. `src/useAccount.ts`: who is signed in.
 - `src/NotificationSettings.tsx`: `/settings/notifications`, which reminder emails link to.
 - `public/`: icons, share image, web app manifest, `robots.txt`, and the 404 page.

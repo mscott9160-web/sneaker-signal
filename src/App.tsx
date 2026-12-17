@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 import { AccountSignIn } from "./AccountSignIn";
 import { demoReleases, loadReleases, type Release } from "./release-data";
@@ -15,8 +15,9 @@ import { ReleaseCard } from "./ReleaseCard";
 import { ReleaseDialog } from "./ReleaseDialog";
 import { routePaths } from "./routes";
 import { SiteFooter } from "./SiteFooter";
-import { listSavedReleases, removeSavedRelease, saveRelease, supabase } from "./supabase-client";
+import { supabase } from "./supabase-client";
 import { useAccount } from "./useAccount";
+import { useSavedReleases } from "./useSavedReleases";
 import { Wordmark } from "./Wordmark";
 
 const heroPhoto =
@@ -31,7 +32,6 @@ function formatToday() {
 function App() {
   const [activeTab, setActiveTab] = useState<ReleaseTab>("Upcoming");
   const [search, setSearch] = useState("");
-  const [saved, setSavedState] = useState<string[]>([]);
   const [releases, setReleases] = useState<Release[]>(demoReleases);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -41,8 +41,13 @@ function App() {
   const { user, checking: checkingAccount, error: accountError } = useAccount();
   const [authMessage, setAuthMessage] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
-  const [pendingSaves, setPendingSaves] = useState<string[]>([]);
-  const saveOperations = useRef<Record<string, number>>({});
+  const [wantsSignIn, setWantsSignIn] = useState(false);
+  const {
+    saved,
+    notice,
+    loadError: savedError,
+    toggle,
+  } = useSavedReleases(user, dataSource === "live");
 
   const fetchReleases = () => {
     setLoading(true);
@@ -70,61 +75,23 @@ function App() {
     if (accountError)
       setAuthMessage("Your account could not be checked. Reload the page to retry.");
   }, [accountError]);
+  // The release details must finish closing first, or they would take the focus back.
   useEffect(() => {
-    if (!user || dataSource !== "live") {
-      setSavedState([]);
-      return;
-    }
-    let active = true;
-    listSavedReleases(user.id).then(({ savedReleases, error }) => {
-      if (!active) return;
-      if (error)
-        setAuthMessage("Your saved releases could not be loaded. Reload the page to retry.");
-      else setSavedState(savedReleases.map((release) => release.release_id));
-    });
-    return () => {
-      active = false;
-    };
-  }, [dataSource, user]);
+    if (!wantsSignIn || releaseId) return;
+    setWantsSignIn(false);
+    document.getElementById("account-email")?.focus();
+  }, [releaseId, wantsSignIn]);
   const signOut = async () => {
     if (!supabase) return;
     setAuthBusy(true);
     await supabase.auth.signOut();
     setAuthBusy(false);
   };
-  const toggleSaved = async (release: Release) => {
-    if (release.provenance !== "live") {
-      setAuthMessage("These are sample releases, so they cannot be saved.");
-      return;
-    }
-    if (!supabase || !user) {
-      setAuthMessage(supabase ? "Sign in to save releases." : "Saving is not available right now.");
-      return;
-    }
-    const wasSaved = saved.includes(release.id);
-    const operation = (saveOperations.current[release.id] ?? 0) + 1;
-    saveOperations.current[release.id] = operation;
-    setPendingSaves((current) =>
-      current.includes(release.id) ? current : [...current, release.id],
-    );
-    setSavedState((current) =>
-      wasSaved ? current.filter((id) => id !== release.id) : [...current, release.id],
-    );
-    const result = wasSaved
-      ? await removeSavedRelease(user.id, release.id)
-      : await saveRelease(user.id, release.id);
-    if (saveOperations.current[release.id] === operation) {
-      setPendingSaves((current) => current.filter((id) => id !== release.id));
-      if (result.error) {
-        setSavedState((current) =>
-          wasSaved ? [...current, release.id] : current.filter((id) => id !== release.id),
-        );
-        setAuthMessage(
-          `${release.name} could not be ${wasSaved ? "removed" : "saved"}. Please try again.`,
-        );
-      }
-    }
+  const goToSignIn = () => {
+    setWantsSignIn(true);
+    if (releaseId) closeRelease();
   };
+  const noticeFor = (id: string) => (notice?.releaseId === id ? notice : undefined);
   const visibleReleases = useMemo(() => {
     const matches = releases.filter((release) =>
       `${release.brand} ${release.name}`.toLowerCase().includes(search.trim().toLowerCase()),
@@ -178,35 +145,40 @@ function App() {
           )}
         </div>
       </header>
-      <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="eyebrow">
-            <span className={`live-dot ${dataSource === "demo" ? "demo-dot" : ""}`} />{" "}
-            {loading ? "" : dataSource === "live" ? "LIVE · " : "SAMPLE DATA · "}US RELEASES ·{" "}
-            {formatToday()}
-          </p>
-          <h1>
-            The pulse of
-            <br />
-            <em>sneaker culture.</em>
-          </h1>
-          <p className="hero-deck">
-            US release dates, prices, and official launch links, each shown with its source.
-          </p>
-          <a className="hero-link" href="#releases">
-            See upcoming releases <span>↘</span>
-          </a>
-        </div>
-        <div className="hero-art">
-          <img
-            src={`${heroPhoto}&w=1200`}
-            srcSet={`${heroPhoto}&w=640 640w, ${heroPhoto}&w=1200 1200w`}
-            sizes="(max-width: 800px) 100vw, 58vw"
-            fetchPriority="high"
-            alt=""
-          />
-        </div>
-      </section>
+      {/* Results must be visible while typing, so the intro makes room for them. */}
+      {search.trim() ? (
+        <h1 className="sr-only">Search releases</h1>
+      ) : (
+        <section className="hero" id="top">
+          <div className="hero-copy">
+            <p className="eyebrow">
+              <span className={`live-dot ${dataSource === "demo" ? "demo-dot" : ""}`} />{" "}
+              {loading ? "" : dataSource === "live" ? "LIVE · " : "SAMPLE DATA · "}US RELEASES ·{" "}
+              {formatToday()}
+            </p>
+            <h1>
+              The pulse of
+              <br />
+              <em>sneaker culture.</em>
+            </h1>
+            <p className="hero-deck">
+              US release dates, prices, and official launch links, each shown with its source.
+            </p>
+            <a className="hero-link" href="#releases">
+              See upcoming releases <span>↘</span>
+            </a>
+          </div>
+          <div className="hero-art">
+            <img
+              src={`${heroPhoto}&w=1200`}
+              srcSet={`${heroPhoto}&w=640 640w, ${heroPhoto}&w=1200 1200w`}
+              sizes="(max-width: 800px) 100vw, 58vw"
+              fetchPriority="high"
+              alt=""
+            />
+          </div>
+        </section>
+      )}
 
       <section className="content" id="releases">
         <div className="section-heading">
@@ -246,9 +218,11 @@ function App() {
             <p>That release is no longer listed. Here is what is coming up.</p>
           </div>
         )}
-        {(authMessage || pendingSaves.length > 0) && (
+        {(authMessage || savedError) && (
           <div className="status-message" role="status">
-            <p>{authMessage || "Saving release..."}</p>
+            <p>
+              {authMessage || "Your saved releases could not be loaded. Reload the page to retry."}
+            </p>
           </div>
         )}
         {loading && (
@@ -263,7 +237,9 @@ function App() {
                 key={release.id}
                 release={release}
                 saved={saved.includes(release.id)}
-                onToggleSaved={() => void toggleSaved(release)}
+                notice={noticeFor(release.id)}
+                onSignIn={goToSignIn}
+                onToggleSaved={() => void toggle(release)}
                 onOpen={(trigger) => {
                   setDialogTrigger(trigger);
                   openRelease(release.id);
@@ -281,6 +257,10 @@ function App() {
         <ReleaseDialog
           key={selectedRelease.id}
           release={selectedRelease}
+          saved={saved.includes(selectedRelease.id)}
+          notice={noticeFor(selectedRelease.id)}
+          onSignIn={goToSignIn}
+          onToggleSaved={() => void toggle(selectedRelease)}
           returnFocusTo={dialogTrigger}
           onClose={closeRelease}
         />

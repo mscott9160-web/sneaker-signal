@@ -107,7 +107,11 @@
   box-shadow: 0 24px 70px rgb(0 0 0 / 25%);
 }
 .dialog-image {
-  min-height: 390px;
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: min(640px, 90vh);
 }
 .dialog-image img {
   width: 100%;
@@ -116,6 +120,8 @@
   mix-blend-mode: multiply;
 }
 .dialog-copy {
+  grid-area: 1 / 2;
+  min-width: 0;
   padding: 52px 42px 42px;
 }
 .dialog-copy .kicker {
@@ -134,10 +140,12 @@
   margin: 10px 0 34px;
 }
 .dialog-close {
-  position: absolute;
+  position: sticky;
   z-index: 1;
   top: 14px;
-  right: 14px;
+  grid-area: 1 / 2;
+  justify-self: end;
+  margin: 14px;
   width: 32px;
   height: 32px;
   border: 0;
@@ -277,7 +285,8 @@ nav .nav-active {
   font-size: 12px;
 }
 .search input::placeholder {
-  color: #97928b;
+  color: var(--muted);
+  opacity: 1;
 }
 .hero {
   display: grid;
@@ -544,16 +553,20 @@ footer .wordmark {
     gap: 4px;
   }
   .release-dialog {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
     max-height: 90vh;
     overflow: auto;
   }
   .dialog-image {
-    min-height: 0;
+    position: static;
     height: 200px;
   }
   .dialog-copy {
+    grid-area: 2 / 1;
     padding: 35px 24px 28px;
+  }
+  .dialog-close {
+    grid-area: 1 / 1 / 3;
   }
   .dialog-details {
     grid-template-columns: 1fr;
@@ -958,7 +971,7 @@ footer .wordmark {
 .retailer-state h3 {
   font-weight: 400;
 }
-.share {
+.dialog-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -967,7 +980,7 @@ footer .wordmark {
   color: var(--muted);
   font-size: 14px;
 }
-.share button,
+.dialog-actions button,
 .page-message button {
   min-height: 44px;
   border: 1px solid var(--ink);
@@ -1107,4 +1120,31 @@ footer .wordmark {
   .release-date small {
     display: none;
   }
+}
+
+.dialog-actions {
+  margin-top: 22px;
+}
+.save-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  border-left: 2px solid var(--coral-ink);
+  margin: 10px 0;
+  padding: 4px 10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.save-notice button {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--coral-ink);
+  text-decoration: underline;
+}
+.release-card .save-notice {
+  position: relative;
+  z-index: 1;
 }
