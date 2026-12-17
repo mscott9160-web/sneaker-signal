@@ -9,6 +9,7 @@ import {
   loadReleases,
   type Release,
   type RetailerLaunch,
+  sourceCheckLabel,
 } from "./release-data";
 import { catalogLoadFailure } from "./release-model";
 import { SiteFooter } from "./SiteFooter";
@@ -718,12 +719,7 @@ function App() {
                           <small>
                             {source.sourceType} · Reliability tier {source.reliabilityTier}
                           </small>
-                          <small>
-                            {source.verificationStatus} ·{" "}
-                            {source.capturedAt
-                              ? formatFreshness(source.capturedAt)
-                              : "Capture time unavailable"}
-                          </small>
+                          <small>{sourceCheckLabel(source)}</small>
                         </div>
                         {isSafeRetailerUrl(source.url) ? (
                           <a href={source.url} target="_blank" rel="noreferrer">

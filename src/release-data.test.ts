@@ -7,6 +7,7 @@ import {
   loadReleases,
   toRelease,
   type DatabaseRelease,
+  sourceCheckLabel,
 } from "./release-data";
 
 vi.mock("./supabase-client", () => ({ supabase: null }));
@@ -166,6 +167,42 @@ describe("release data", () => {
         verificationStatus: "verified",
         capturedAt: null,
       }),
+    );
+  });
+});
+
+describe("source trust labels", () => {
+  const link = (verification_status: string, reliability_tier: number, publisher: string) => ({
+    field_coverage: ["release_at"],
+    verification_status,
+    sources: {
+      source_type: "editorial",
+      publisher,
+      url: "https://example.com/",
+      reliability_tier,
+      captured_at: null,
+    },
+  });
+
+  it("lists official sources first and hides rejected ones", () => {
+    const { sources } = toRelease({
+      ...liveRow,
+      release_sources: [
+        link("pending", 4, "News"),
+        link("rejected", 1, "Wrong page"),
+        link("verified", 1, "Nike"),
+      ],
+    });
+    expect(sources.map((source) => source.publisher)).toEqual(["Nike", "News"]);
+  });
+
+  it("never calls an unchecked source verified", () => {
+    const capturedAt = "2026-12-17T15:04:00Z";
+    expect(sourceCheckLabel({ verificationStatus: "pending", capturedAt })).toBe(
+      "Not checked by an editor · Added Dec 17, 2026",
+    );
+    expect(sourceCheckLabel({ verificationStatus: "verified", capturedAt: null })).toBe(
+      "Checked by an editor",
     );
   });
 });
