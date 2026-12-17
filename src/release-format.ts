@@ -1,8 +1,18 @@
 import { formatLaunchTime, type Release, type RetailerLaunch } from "./release-data";
+import { isVerifiedRelease } from "./release-model";
+import { calendarDaysUntil, isPastRelease, isPlannedDateDropped } from "./release-timing";
 
-export function formatReleaseDateTime(release: Pick<Release, "releaseDate" | "releaseTimezone">) {
+type Scheduled = Pick<Release, "releaseDate" | "releaseTimezone" | "status">;
+
+/** Says in words when a date is not firm, so the meaning never depends on color alone. */
+function withCertainty(text: string, release: Scheduled, now: Date) {
+  if (isPlannedDateDropped(release, now)) return `Was ${text}`;
+  return release.status === "tentative" ? `Expected ${text}` : text;
+}
+
+export function formatReleaseDateTime(release: Scheduled, now = new Date()) {
   if (!release.releaseDate) return "Launch time TBC";
-  return new Intl.DateTimeFormat("en-US", {
+  const text = new Intl.DateTimeFormat("en-US", {
     timeZone: release.releaseTimezone,
     weekday: "short",
     month: "short",
@@ -12,13 +22,31 @@ export function formatReleaseDateTime(release: Pick<Release, "releaseDate" | "re
     minute: "2-digit",
     timeZoneName: "short",
   }).format(new Date(release.releaseDate));
+  return withCertainty(text, release, now);
 }
 
+/** Adds the date when a retailer does not launch on the release's main day. */
 export function formatRetailerTime(
   retailer: Pick<RetailerLaunch, "launchAt">,
-  release: Pick<Release, "releaseTimezone">,
+  release: Scheduled,
+  now = new Date(),
 ) {
-  return formatLaunchTime(retailer.launchAt, release.releaseTimezone) ?? "Launch time TBC";
+  const { launchAt } = retailer;
+  const time = formatLaunchTime(launchAt, release.releaseTimezone);
+  if (!launchAt || !time) return "Launch time TBC";
+  // Judge this retailer by its own date: a postponed release can have a new one here.
+  const launch = { ...release, releaseDate: launchAt };
+  const sameDay =
+    release.releaseDate !== null &&
+    calendarDaysUntil(launchAt, release.releaseTimezone, new Date(release.releaseDate)) === 0;
+  if (sameDay) return withCertainty(time, launch, now);
+  const date = new Intl.DateTimeFormat("en-US", {
+    timeZone: release.releaseTimezone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(launchAt));
+  return withCertainty(`${date}, ${time}`, launch, now);
 }
 
 /** Says when an editor last checked a release. It does not claim that the launch is certain. */
@@ -31,15 +59,25 @@ export function formatLastChecked(timestamp: string | null) {
   return `Last checked ${date.format(new Date(timestamp))}`;
 }
 
-export function retailerActionLabel(launchType: string, availabilityStatus: string, past: boolean) {
-  if (past) return "View launch details";
-  if (["raffle", "draw"].includes(launchType)) return "Enter raffle";
+/** "Shop" promises that the shoe can be bought now, so it needs a verified launch that started. */
+export function retailerActionLabel(
+  retailer: Pick<RetailerLaunch, "name" | "launchAt" | "launchType" | "availabilityStatus">,
+  release: Scheduled,
+  now = new Date(),
+) {
+  const view = `View at ${retailer.name}`;
   if (
-    ["online", "in_store", "restock"].includes(launchType) &&
-    !["sold_out", "cancelled"].includes(availabilityStatus)
+    isPastRelease(release, now) ||
+    !isVerifiedRelease(release.status) ||
+    ["sold_out", "cancelled"].includes(retailer.availabilityStatus)
   )
-    return "Shop";
-  return "View launch details";
+    return view;
+  if (["raffle", "draw"].includes(retailer.launchType)) return "Enter raffle";
+  const launchAt = retailer.launchAt ?? release.releaseDate;
+  const launched = launchAt !== null && new Date(launchAt) <= now;
+  return launched && ["online", "in_store", "restock"].includes(retailer.launchType)
+    ? "Shop"
+    : view;
 }
 
 const sourceTypeLabels: Record<string, string> = {

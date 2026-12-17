@@ -37,6 +37,16 @@ export function isPastRelease(release: Timed, now = new Date()) {
   return calendarDaysUntil(release.releaseDate, release.releaseTimezone, now) < 0;
 }
 
+/** True when the stored date will not happen: the release was cancelled, or postponed past it. */
+export function isPlannedDateDropped(release: Timed, now = new Date()) {
+  if (release.status === "cancelled") return true;
+  return (
+    release.status === "postponed" &&
+    release.releaseDate !== null &&
+    calendarDaysUntil(release.releaseDate, release.releaseTimezone, now) < 0
+  );
+}
+
 /** Undated releases sort last in the newest-first past list. */
 const launchTime = (release: Timed) =>
   release.releaseDate ? new Date(release.releaseDate).getTime() : 0;

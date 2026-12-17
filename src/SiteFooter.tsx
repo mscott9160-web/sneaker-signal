@@ -1,12 +1,10 @@
 import { contactEmail, routePaths } from "./routes";
+import { Wordmark } from "./Wordmark";
 
 export function SiteFooter() {
   return (
     <footer>
-      <a className="wordmark" href={routePaths.home}>
-        <span>SNKR</span>
-        <i>signal</i>
-      </a>
+      <Wordmark href={routePaths.home} />
       <div className="footer-links">
         <a href={routePaths.privacy}>Privacy</a>
         <a href={routePaths.terms}>Terms</a>

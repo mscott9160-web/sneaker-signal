@@ -6,6 +6,7 @@ import { EditorRelease, type RunAction } from "./EditorRelease";
 import { describeLaunch, filterFor, humanize, type EditorFilter } from "./editor-model";
 import { routePaths } from "./routes";
 import { supabase } from "./supabase-client";
+import { Wordmark } from "./Wordmark";
 
 type Access = "loading" | "signed-out" | "denied" | "editor" | "error";
 type Message = { kind: "error" | "notice"; text: string };
@@ -49,10 +50,7 @@ export function Editor() {
   return (
     <main className="editor-page">
       <header className="editor-header">
-        <a className="wordmark" href="/">
-          <span>SNKR</span>
-          <i>signal</i>
-        </a>
+        <Wordmark href="/" />
         <div>
           <a href="/">View site</a>
           {account && (

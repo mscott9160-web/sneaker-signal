@@ -214,19 +214,20 @@ button {
   padding: 0 5.5vw;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
   color: var(--ink);
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -1.3px;
+  letter-spacing: -0.5px;
   text-decoration: none;
+  white-space: nowrap;
 }
 .wordmark i {
   color: var(--coral-ink);
-  font-size: 13px;
   font-style: normal;
-  letter-spacing: 0;
-  margin-left: 3px;
-  font-weight: 500;
 }
 nav {
   display: flex;
@@ -1042,4 +1043,68 @@ footer .wordmark {
   margin: 0 auto;
   font-size: 16px;
   line-height: 1.6;
+}
+
+/* Launch states differ by border and fill, not only by color. */
+.release-info .status-tag,
+.dialog-details .status-tag {
+  display: inline-block;
+  width: fit-content;
+  color: var(--ink);
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+.release-info .status-tag {
+  margin-left: auto;
+}
+.status-tag:not(.status-plain) {
+  border: 1px solid var(--ink);
+  padding: 3px 7px;
+}
+.release-info .status-plain {
+  color: var(--muted);
+}
+.status-tag.status-tentative {
+  border-style: dashed;
+}
+:is(.release-info, .dialog-details) .status-postponed {
+  border-color: var(--coral-ink);
+  background: var(--coral-ink);
+  color: white;
+}
+:is(.release-info, .dialog-details) .status-cancelled {
+  background: var(--ink);
+  color: white;
+}
+.release-date small {
+  margin-bottom: 3px;
+  font: 12px var(--mono);
+}
+.release-date.dropped :is(b, span) {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 800px) {
+  .release-info .status-tag {
+    margin-left: 0;
+  }
+}
+
+/* The smallest phones keep the name and drop the logo, so the account links still fit. */
+@media (max-width: 375px) {
+  .wordmark {
+    font-size: 18px;
+  }
+}
+@media (max-width: 359px) {
+  .topbar .wordmark img {
+    display: none;
+  }
+}
+
+/* Small cards have no room for this above the date. The launch time below still says "Expected". */
+@media (max-width: 700px) {
+  .release-date small {
+    display: none;
+  }
 }
