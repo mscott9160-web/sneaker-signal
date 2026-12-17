@@ -2,7 +2,7 @@
 
 US sneaker-release intelligence for collectors and everyday buyers: verified release dates, prices,
 sources, and official retailer links. US region and USD only. Brands live in the
-`brands` table, and adding one also needs `officialHosts` in `src/draft-import.ts`. The state is production-oriented prototype, not a launched product.
+`brands` table, and adding one also needs `officialHosts` in `src/draft-import.ts`. The site is live in early release and not yet promoted.
 
 ## Stack
 
@@ -70,6 +70,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 
 ## Docs
 
+- `docs/owner-guide.md` (running the site), `docs/troubleshooting.md` (problems, rollback, problem log),
+  and `docs/brand.md` (name, logo, colors). The repository is public: keep names, emails, and keys out.
 - `docs/product-backlog.md`: priorities, stories (SS-xxx), sprint order, release gates, next slice.
 - `docs/production-readiness.md`: checklist, data model, provider boundaries, blockers, runbooks.
   **Completion Rule:** check an item only after implementation AND validation pass.
@@ -126,8 +128,7 @@ As of 2026-12-17:
   was published there on 2026-12-17.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
   brand links must be on the brand's own site. Deployed 2026-12-17.
-- 16 of 17 migrations are applied to the hosted project. `202612170002` (editor account deletion) is
-  not. It has one editor.
+- All 17 migrations are applied to the hosted project. It has one editor.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.

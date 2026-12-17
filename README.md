@@ -1,76 +1,79 @@
 # Sneaker Signal
 
-> US sneaker release intelligence for collectors and everyday buyers.
+> US sneaker release dates, prices, and official links, each shown with its source.
 
-Sneaker Signal is a product prototype for tracking verified sneaker releases, launch details, retailer availability, and the stories around the pairs people care about. It is being developed toward a production MVP with a Supabase-backed catalog, email alerts, and disclosed affiliate retailer links.
+**Live site:** https://sneaker-signal.vercel.app
 
-This project demonstrates product thinking as well as implementation: the repository includes the customer-facing React experience, a relational release model, source verification rules, row-level security policies, and a production-readiness plan.
+Release information is scattered across brand calendars, retailer pages, raffles, and news sites.
+Sneaker Signal puts it in one US catalog and shows where each fact came from. A person checks every
+release before it is published.
 
-## Why it exists
+**Status:** live and in early release. The catalog is small, reminder emails are off, and there are
+no paid plans or affiliate links yet.
 
-Sneaker release information is scattered across brand calendars, retailer pages, raffles, and editorial coverage. Sneaker Signal brings that information into one focused US catalog and makes confidence and source quality part of the product experience.
+## What works today
 
-## Current experience
+- Browse upcoming, this week's, and past US releases from 12 brands, and search them.
+- Open a release for its date, time, price, status, sources, and official store links, and share it.
+- Sign in with an emailed link, save releases, and choose notification settings. Sign-in email is
+  limited until an email provider is connected.
+- Editors research, check, publish, correct, and archive releases at `/editor`. Every change is kept
+  in an audit history.
+- If live data cannot load, the site shows sample releases that are clearly labeled as not real.
 
-- Browse upcoming releases across Nike, adidas, New Balance, Saucony, ASICS, PUMA, Reebok, Converse, Vans, HOKA, On, and Salomon
-- Search the catalog and filter saved releases
-- Surface release dates, retail prices, colorways, and launch status
-- Browse editorial sneaker culture content
-- Define a path to reminders, saved collections, and a paid subscription tier
+## How it is built
 
-## Technical highlights
+| Part | Tool |
+|---|---|
+| Website | React 19, TypeScript, Vite, hosted on Vercel |
+| Database and sign-in | Supabase: Postgres with row-level security, email links |
+| Reminder emails | Supabase Edge Function, running in test mode only |
+| Checks | Vitest, SQL access tests, oxlint, Prettier, GitHub Actions |
 
-- React 19 and TypeScript with Vite
-- Supabase PostgreSQL schema and migrations
-- Row-level security for user-owned saves, preferences, and editorial access
-- Source hierarchy and verification states for release data quality
-- Production-readiness documentation covering providers, billing boundaries, and operational risks
-- Oxlint plus TypeScript/Vite production builds
+Design choices worth a look:
 
-## MVP Scope
+- **Source rules are enforced by the database.** A confirmed release cannot be published without a
+  date, price, official link, and verified source. AI research alone can never be published.
+- **Visitors can read only published releases.** SQL tests prove the access rules on every change.
+- **An end-to-end test** publishes a release as an editor and reads it back as a visitor.
 
-- Region: United States
-- Currency: USD
-- Audience: Collectors and everyday buyers
-- Data: Manual curation assisted by AI and approved feeds
-- Notifications: Email first; smartphone push later
-- Revenue: Affiliate links and subscriptions
+## Documentation
 
-## Local Development
+| Read this | For |
+|---|---|
+| [Owner guide](docs/owner-guide.md) | Running the site: publishing, corrections, weekly routine |
+| [Troubleshooting](docs/troubleshooting.md) | What to do when something breaks, and how to undo a change |
+| [Brand guide](docs/brand.md) | Name, logo, colors, and wording |
+| [Production readiness](docs/production-readiness.md) | Checklist, data rules, providers, operator steps |
+| [Product backlog](docs/product-backlog.md) | Priorities, stories, and release gates |
+| [CLAUDE.md](CLAUDE.md) | Code map and rules for contributors and AI assistants |
 
-```powershell
+## Run it locally
+
+You need Node 22. Without settings, the site runs with labeled sample releases.
+
+```sh
 npm install
 npm run dev
 ```
 
-Validate the app before opening a pull request:
+To use real data, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. For a local database, start
+Docker Desktop, then run `npx supabase start`.
 
-```powershell
+Before opening a pull request:
+
+```sh
 npm run lint
+npm run format:check
+npm test
 npm run build
+bash scripts/test-db.sh   # needs the local database
 ```
 
-## Supabase
+Never commit `.env` files, passwords, or private keys. Back up and do a dry run before changing a
+hosted database; the steps are in [production readiness](docs/production-readiness.md#backup-and-restore).
 
-The schema lives in `supabase/migrations`. Configure the hosted development project with your own Supabase project reference.
+## About
 
-After authenticating with the Supabase CLI:
-
-```powershell
-npx supabase link --project-ref <your-project-ref>
-npx supabase db push
-```
-
-Never commit `.env` files, provider secrets, database passwords, service-role keys, or access tokens.
-
-## Production Readiness
-
-The tracked implementation checklist is in [docs/production-readiness.md](docs/production-readiness.md). It covers the paid subscription promise, release data model, provider decisions, editorial workflow, persistence, email alerts, and automated testing.
-
-## Project status
-
-The current branch is a production-oriented foundation and product prototype. The remaining work is tracked openly in [the production-readiness checklist](docs/production-readiness.md), including replacing hardcoded demo releases with approved database records, adding protected editorial workflows, implementing persistent saves and email delivery, and adding automated tests.
-
-## Portfolio context
-
-Built by [Myles B. Scott](https://github.com/mscott9160-web) as an example of end-to-end product development: translating a domain problem into a usable interface, a durable data model, explicit trust rules, and a measurable path to production.
+Built by [Myles B. Scott](https://github.com/mscott9160-web). Sneaker Signal is independent and is not
+affiliated with or endorsed by any brand or retailer it lists.
