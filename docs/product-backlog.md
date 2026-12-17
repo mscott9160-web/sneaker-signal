@@ -147,8 +147,8 @@
 5. **Reminder delivery against hosted data is not tested.** The function was fixed and deployed in dry run on 2026-12-17. The settings page that its emails link to is built and tested locally.
    **Reminder delivery is not validated.** The hourly hosted job is active and returns 200 in dry-run mode, with nothing sent (seen 2026-12-15). Controlled candidate verification must still be recorded.
 6. **Live email provider readiness is unproven.** Sender/domain verification, suppression/unsubscribe checks, live controlled delivery, and incident controls remain outstanding.
-   **Add bot protection to sign-in before promoting the site.**
-   **The scheduled site check is slow to run.** Its first automatic run started about four hours after it was added. Add a second monitoring service.
+   **Sign-in has no bot protection yet.** A Cloudflare Turnstile check is built and tested locally (2026-12-17), but not published. It needs a Cloudflare account and an approved privacy page change.
+   **The scheduled site check is slow to run.** Its first automatic run started about four hours after it was added. UptimeRobot is the chosen second service. The steps are in [production readiness](production-readiness.md#downtime-alert), and it is not set up yet.
 7. **Billing is unimplemented.** Stripe integration and webhook-authoritative entitlement reconciliation are required before Plus can be sold.
 8. **Operating steps are written but mostly not practiced.** See the [owner guide](owner-guide.md) and [troubleshooting](troubleshooting.md). Only the restore has been drilled.
 
@@ -164,6 +164,7 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 4. Publish a small set of real, human-verified releases. The first went live on 2026-12-17. Aim for 8 upcoming releases from 3 or more brands before promotion.
 5. Done 2026-12-17: the deployed app labels published releases as live.
 6. Done 2026-12-17: the research import is live (`/editor`, **Import research**). Before running research on a schedule, check that the calendar sites' terms allow it, and estimate the cost. adidas, New Balance, and Sneaker News refuse automated visits, so an editor must check those by hand.
-7. Prove that sign-in email reaches visitors outside the Supabase team, which may need a custom email provider.
+7. Connect a custom email provider, then prove that sign-in email reaches visitors outside the Supabase team.
+8. Publish the change that keeps the weekly digest off until someone chooses it. It is tested locally and needs a hosted migration. No digest has ever been sent.
 
 Do not enable live email until Gate B is evidenced.
