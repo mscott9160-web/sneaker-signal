@@ -119,7 +119,7 @@ export function TermsPage() {
       <h2>Brand names</h2>
       <p>
         Brand and product names belong to their owners. Sneaker Signal is independent and is not
-        affiliated with or endorsed by Nike, adidas, New Balance, Saucony, or any retailer.
+        affiliated with or endorsed by any brand or retailer it lists.
       </p>
     </LegalPage>
   );
