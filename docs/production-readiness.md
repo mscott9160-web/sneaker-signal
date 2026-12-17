@@ -193,7 +193,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [ ] Add article records with author, category, source, publication status, published timestamp, and correction history.
 - [ ] Add a seed-data review step so no demo dates, placeholder profiles, or unverified image URLs reach production. (`202611130002` archives the prototype seeds; applied to the hosted project on 2026-12-15, where all four are archived. Still open: a review step for future seeds.)
 - [x] Add `docs/migration-smoke-test.sql`, `docs/rls-behavior-test.sql`, and `docs/editor-workflow-test.sql`; run all three after `npx supabase db reset` against the isolated local database or hosted development project.
-- [ ] Document the backup, restore, and migration rollback procedure.
+- [ ] Document the backup, restore, and migration rollback procedure. (Backup and restore are below and were drilled on 2026-12-17; rollback remains.)
 - [ ] Add an operational runbook for stale sources, conflicting dates, broken retailer links, and emergency unpublishing.
 
 ## Known Blockers
@@ -225,6 +225,24 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 The hosted project grants fewer default permissions than the local stack, so a local pass can hide a missing grant. New migrations must grant every permission they need explicitly. The three migrations passed the SQL tests locally with the hosted permissions copied in; the end-to-end API test has not been run that way.
 
 Editors sign in by emailed link, so add the deployed `/editor` URL to the redirect allow list in Supabase Auth. Assign the first editor by setting `profiles.role` to `editor` as an administrator; users cannot change their own role.
+
+### Backup and Restore
+
+Run by an operator. Keep backups outside this public repository; they contain user emails and sign-in tokens.
+
+1. Back up before every hosted migration: `supabase db dump --remote` three times, with `--role-only`, with no extra flag, and with `--data-only --use-copy`, saved as `roles.sql`, `schema.sql`, and `data.sql`.
+2. Prove it: `bash scripts/restore-drill.sh /path/to/backup`. It replaces the local database, checks every restored row count, and then wipes the copy. The 2026-12-17 hosted backup passed.
+3. For a real recovery, restore into a new Supabase project in the order the script uses. A plain restore is not enough:
+   - Backups leave out the `on_auth_user_created` trigger. Recreate it, or new users get no profile.
+   - Skip sign-in sessions and tokens. Everyone signs in again.
+   - Backups also leave out migration history, the hourly reminder job, Edge Functions and their secrets, and Auth settings (site address, redirect list, email provider). Set those up again by hand.
+   - Update the Vercel settings and the allowed address in `vercel.json` to the new project.
+
+A recovery into a new hosted project has not been practiced.
+
+### Sign-in Email
+
+Supabase's built-in email service is for testing: 2 emails an hour for the whole project, and only to members of the Supabase team. Connect a custom email provider in Supabase Auth, with a verified domain, before promoting the site. Then raise the hourly limit, which starts at 30.
 
 ## Completion Rule
 

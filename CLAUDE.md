@@ -31,6 +31,7 @@ npx supabase start
 npx supabase db lint
 npx supabase db reset   # never with --linked
 bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
+bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the LOCAL database
 ```
 
 ## Conventions
@@ -116,11 +117,11 @@ As of 2026-12-17:
 
 - Lint, format, tests, and build pass. Local migrations, `db lint`, and all SQL tests pass.
 - Editors can save, source, review, publish, correct, and archive releases at `/editor`. Tested
-  locally in a browser. The owner can open the hosted release desk; nothing is published there yet.
+  locally in a browser. The owner can open the hosted release desk; the first real release
+  was published there on 2026-12-17.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
   brand links must be on the brand's own site. Deployed 2026-12-17.
-- All 16 migrations are applied to the hosted project. It has one editor and no
-  published releases yet.
+- All 16 migrations are applied to the hosted project. It has one editor.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
@@ -128,7 +129,7 @@ As of 2026-12-17:
   data use, email, affiliate links, or providers. `VITE_CONTACT_EMAIL` must be set before launch.
 - `vercel.json` allows only the hosted Supabase project and listed page paths. Update it when either
   changes. The site is live at https://sneaker-signal.vercel.app, and every merge to `main` deploys it.
-- Next: publish real releases, and prove sign-in email works for visitors outside the Supabase team.
+- Next: publish real releases, and connect an email provider so visitors can get sign-in links.
   See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
