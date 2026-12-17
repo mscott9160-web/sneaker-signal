@@ -250,7 +250,16 @@ A recovery into a new hosted project has not been practiced.
 
 ### Downtime Alert
 
-`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. Add a second monitoring service for faster alerts. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
+`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
+
+For faster alerts, add UptimeRobot. Its free plan checks every 5 minutes and allows commercial use (checked 2026-12-17). Not set up yet.
+
+1. Create a free account at https://uptimerobot.com and confirm your email address.
+2. Add a monitor of type **Keyword**. Set the URL to the live home page and the keyword to `Sneaker Signal`.
+3. Set it to alert when the keyword **does not exist**, every 5 minutes, and choose your email address for alerts.
+4. Save it, and confirm that it shows as up. Use the test notification to confirm that the email reaches you.
+
+This only shows that the page is being served. It does not test the database or sign-in, so keep the GitHub check too. Change the URL when the domain changes.
 
 ### Sign-in Email
 
