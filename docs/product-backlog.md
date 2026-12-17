@@ -140,13 +140,15 @@
 
 ## Explicit Blockers
 
-1. **The hosted catalog has one published release.** It has one editor and 16 of the 17 migrations (2026-12-17). More real, verified releases are needed before launch.
+1. **The hosted catalog has one published release.** It has one editor and all 17 migrations (2026-12-17). More real, verified releases are needed before launch.
 2. **Only the 200 most recent past releases load.** Upcoming releases load separately, so old ones can no longer crowd them out (tested locally with 1,101 old releases on 2026-12-17). A saved release older than those 200 does not show under Saved. Load saved releases by ID before the catalog gets that large.
 3. **The UI can still fall back to demo releases.** Live catalog configuration, approved seed data, and an end-to-end live read check are required before production catalog claims.
 4. **Authenticated save and preference workflows are not end-to-end proven.** Contracts and grants exist, but browser flows, RLS isolation, and persistence across sessions/devices remain open.
 5. **Reminder delivery against hosted data is not tested.** The function was fixed and deployed in dry run on 2026-12-17. The settings page that its emails link to is built and tested locally.
    **Reminder delivery is not validated.** The hourly hosted job is active and returns 200 in dry-run mode, with nothing sent (seen 2026-12-15). Controlled candidate verification must still be recorded.
 6. **Live email provider readiness is unproven.** Sender/domain verification, suppression/unsubscribe checks, live controlled delivery, and incident controls remain outstanding.
+   **The sign-in form has no bot protection.** Add it before promoting the site, because automated requests could use up the daily email limit.
+   **The scheduled site check has not started by itself.** Only manual runs were recorded by 20:25 UTC on 2026-12-17, over three hours after it was merged. Use an uptime service if it stays unreliable.
 7. **Billing is unimplemented.** Stripe integration and webhook-authoritative entitlement reconciliation are required before Plus can be sold.
 8. **Operational and migration controls are incomplete.** Backup/restore, rollback, monitoring, stale-source handling, broken-link handling, and emergency unpublishing need runbooks and drills.
 
@@ -157,7 +159,7 @@ The database/editorial foundation slice (SS-001, the smallest SS-002 path, and t
 **Slice: let an editor publish real releases on the hosted project (rest of SS-002, SS-003, SS-010).**
 
 1. Done 2026-12-15: security headers and legal pages merged.
-2. Done 2026-12-17: the Vercel project is live at https://sneaker-signal.vercel.app with a temporary contact address. Migration `202612170002` lets an editor's account be deleted and keeps the change history without the person. It is tested locally and not applied to the hosted project.
+2. Done 2026-12-17: the Vercel project is live at https://sneaker-signal.vercel.app with a temporary contact address. Migration `202612170002` lets an editor's account be deleted and keeps the change history without the person. It was applied to the hosted project on 2026-12-17.
 3. Done 2026-12-17: one hosted editor is assigned, and the owner confirmed that sign-in opens the release desk.
 4. Publish a small set of real, human-verified releases. The hosted catalog is empty until then.
 5. Confirm the deployed app labels those releases as live.
