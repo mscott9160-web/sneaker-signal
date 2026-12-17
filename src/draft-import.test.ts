@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseDrafts } from "./draft-import";
+import initialSchema from "../supabase/migrations/202608160001_initial_schema.sql?raw";
+import addedBrands from "../supabase/migrations/202612170001_add_supported_brands.sql?raw";
+import { officialHosts, parseDrafts } from "./draft-import";
 import type { EditorRelease } from "./editor-model";
 
 const url = "https://www.nike.com/launch/t/caitlin-1-sea-of-red";
@@ -19,6 +21,15 @@ const entry = {
 };
 const parse = (releases: unknown[], existing: EditorRelease[] = []) =>
   parseDrafts(JSON.stringify({ version: 1, releases }), existing);
+
+it("knows the official site of every brand in the migrations", () => {
+  const brands = [initialSchema, addedBrands].flatMap((sql) => [
+    ...sql.matchAll(/\('[^']+', '([a-z-]+)', '(https:[^']+)'\)/g),
+  ]);
+  expect(brands.map(([, slug]) => slug).sort()).toEqual(Object.keys(officialHosts).sort());
+  for (const [, slug, url] of brands)
+    expect(`.${new URL(url).hostname}`.endsWith(`.${officialHosts[slug]}`)).toBe(true);
+});
 
 describe("parseDrafts", () => {
   it("builds a draft payload with the launch time in UTC", () => {
