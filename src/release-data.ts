@@ -261,40 +261,55 @@ export function isSafeRetailerUrl(value: string) {
   }
 }
 
+const releaseColumns =
+  "id, release_at, release_timezone, retail_price, currency, launch_type, status, last_verified_at, " +
+  "published_at, products(name, colorway, image_url, brands(name)), retailer_launches(launch_url, " +
+  "launch_at, launch_type, availability_status, last_checked_at, retailers(name)), release_sources(" +
+  "field_coverage, verification_status, sources(source_type, publisher, url, reliability_tier, captured_at))";
+
+/** The API returns at most 1,000 rows, so old releases must never crowd out upcoming ones. */
+export const pastReleaseLimit = 200;
+
 export async function loadReleases(): Promise<ReleaseLoadResult> {
   if (!supabase)
     return {
       releases: demoReleases,
-      error: "Live releases are not configured. Showing the demo catalog.",
+      error: "Live releases are not connected, so these are examples.",
       provenance: "demo",
     };
 
+  const client = supabase;
   const unavailable: ReleaseLoadResult = {
     releases: demoReleases,
-    error: "Live releases are unavailable. Showing the demo catalog.",
+    error: "Live releases could not be loaded, so these are examples.",
     provenance: "demo",
   };
 
-  try {
-    const { data, error } = await supabase
+  const published = () =>
+    client
       .from("releases")
-      .select(
-        "id, release_at, release_timezone, retail_price, currency, launch_type, status, last_verified_at, " +
-          "published_at, products(name, colorway, image_url, brands(name)), retailer_launches(launch_url, " +
-          "launch_at, launch_type, availability_status, last_checked_at, retailers(name)), release_sources(" +
-          "field_coverage, verification_status, sources(source_type, publisher, url, reliability_tier, captured_at))",
-      )
+      .select(releaseColumns)
       .eq("editorial_status", "published")
-      .eq("region", "US")
-      .order("release_at", { ascending: true });
+      .eq("region", "US");
+  // Two days covers every US timezone; the tabs decide exactly what counts as past.
+  const cutoff = new Date(Date.now() - 2 * 86_400_000).toISOString();
 
-    if (error) return unavailable;
+  try {
+    const [current, past] = await Promise.all([
+      published()
+        .or(`release_at.gte.${cutoff},release_at.is.null,status.eq.postponed`)
+        .order("release_at", { ascending: true }),
+      published()
+        .lt("release_at", cutoff)
+        .neq("status", "postponed")
+        .order("release_at", { ascending: false })
+        .limit(pastReleaseLimit),
+    ]);
+
+    if (current.error || past.error) return unavailable;
     // An empty result is a real, empty live catalog. Never substitute demo releases for it.
-    return {
-      releases: (data as DatabaseRelease[]).map(toRelease),
-      error: null,
-      provenance: "live",
-    };
+    const rows = [...current.data, ...past.data] as unknown as DatabaseRelease[];
+    return { releases: rows.map(toRelease), error: null, provenance: "live" };
   } catch {
     return unavailable;
   }

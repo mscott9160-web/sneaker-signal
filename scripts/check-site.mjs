@@ -11,7 +11,7 @@ async function get(url, headers = {}) {
 }
 
 async function check() {
-  for (const path of ["/editor", "/privacy", "/terms"]) await get(site + path);
+  for (const path of ["/editor", "/settings/notifications", "/privacy", "/terms"]) await get(site + path);
 
   const home = await get(`${site}/`);
   for (const header of ["content-security-policy", "strict-transport-security"])

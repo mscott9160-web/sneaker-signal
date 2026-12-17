@@ -73,7 +73,9 @@ describe("release data", () => {
     const result = await loadReleases();
     expect(result.releases).toEqual(demoReleases);
     expect(result.provenance).toBe("demo");
-    expect(result.error).toMatch(/^Live releases (are not configured|are unavailable)\./);
+    expect(result.error).toMatch(
+      /^Live releases (are not connected|could not be loaded), so these are examples\./,
+    );
   });
 
   it("maps live rows, nested metadata, provenance fields, and status labels", () => {

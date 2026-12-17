@@ -1,10 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Root } from "./Root";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Root pathname={window.location.pathname} />
+    <ErrorBoundary>
+      <Root pathname={window.location.pathname} />
+    </ErrorBoundary>
   </StrictMode>,
 );

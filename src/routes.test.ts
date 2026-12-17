@@ -6,6 +6,7 @@ describe("routes", () => {
   it("matches whole paths, with or without a trailing slash", () => {
     expect(getRoute("/")).toBe("home");
     expect(getRoute("/editor/")).toBe("editor");
+    expect(getRoute("/settings/notifications")).toBe("notifications");
     expect(getRoute("/privacy")).toBe("privacy");
     expect(getRoute("/terms")).toBe("terms");
     expect(getRoute("/editorial")).toBe("home");
