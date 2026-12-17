@@ -213,22 +213,25 @@ export function toRelease(row: DatabaseRelease): Release {
       availabilityStatus: launch.availability_status,
       lastCheckedAt: launch.last_checked_at,
     })),
-    sources: (row.release_sources ?? []).flatMap((link) => {
-      const source = Array.isArray(link.sources) ? link.sources[0] : link.sources;
-      return source
-        ? [
-            {
-              sourceType: source.source_type,
-              publisher: source.publisher,
-              url: source.url,
-              reliabilityTier: source.reliability_tier,
-              capturedAt: source.captured_at,
-              fieldCoverage: link.field_coverage,
-              verificationStatus: link.verification_status,
-            },
-          ]
-        : [];
-    }),
+    sources: (row.release_sources ?? [])
+      .filter((link) => link.verification_status !== "rejected")
+      .flatMap((link) => {
+        const source = Array.isArray(link.sources) ? link.sources[0] : link.sources;
+        return source
+          ? [
+              {
+                sourceType: source.source_type,
+                publisher: source.publisher,
+                url: source.url,
+                reliabilityTier: source.reliability_tier,
+                capturedAt: source.captured_at,
+                fieldCoverage: link.field_coverage,
+                verificationStatus: link.verification_status,
+              },
+            ]
+          : [];
+      })
+      .toSorted((a, b) => a.reliabilityTier - b.reliabilityTier),
   };
 }
 
@@ -237,6 +240,18 @@ export type ReleaseLoadResult = {
   error: string | null;
   provenance: "live" | "demo";
 };
+
+/** The stored date is when a source was added, so it must never read as a verification date. */
+export function sourceCheckLabel(source: {
+  verificationStatus: string;
+  capturedAt: string | null;
+}) {
+  const state =
+    source.verificationStatus === "verified" ? "Checked by an editor" : "Not checked by an editor";
+  if (!source.capturedAt) return state;
+  const added = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+  return `${state} · Added ${added.format(new Date(source.capturedAt))}`;
+}
 
 export function isSafeRetailerUrl(value: string) {
   try {
