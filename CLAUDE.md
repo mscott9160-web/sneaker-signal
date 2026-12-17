@@ -133,4 +133,6 @@ As of 2026-12-17:
   See the backlog.
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
-- Reminder email is not live. Billing is not started.
+- Reminder email is not live, and the 2026-12-17 reminder fixes are not deployed. Billing is not started.
+- `.github/workflows/site-check.yml` checks the live site about every 30 minutes. Change the address in
+  `scripts/check-site.mjs` when the domain changes.
