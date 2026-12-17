@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PhotoFallback } from "./PhotoFallback";
 import type { User } from "@supabase/supabase-js";
 import "./App.css";
 import { AccountSignIn } from "./AccountSignIn";
@@ -575,7 +576,7 @@ function App() {
                         alt={`${release.brand} ${release.name} product image`}
                       />
                     ) : (
-                      <span className="image-fallback">Product image unavailable</span>
+                      <PhotoFallback brand={release.brand} />
                     )}
                     <button
                       className={`save ${isSaved ? "saved" : ""}`}
@@ -681,7 +682,7 @@ function App() {
                   alt={`${selectedRelease.brand} ${selectedRelease.name} product image`}
                 />
               ) : (
-                <span className="image-fallback">Product image unavailable</span>
+                <PhotoFallback brand={selectedRelease.brand} />
               )}
             </div>
             <div className="dialog-copy">

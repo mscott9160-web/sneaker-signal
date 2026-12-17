@@ -583,13 +583,23 @@ footer .wordmark {
 }
 .image-fallback {
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
   height: 100%;
   padding: 20px;
+  color: var(--ink);
+  text-align: center;
+  background: repeating-linear-gradient(135deg, transparent 0 14px, rgb(24 24 23 / 4%) 14px 15px);
+}
+.image-fallback strong {
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.image-fallback span {
   color: var(--muted);
   font: 12px var(--mono);
-  text-align: center;
-  text-transform: uppercase;
 }
 
 .preferences-panel {
@@ -1043,4 +1053,18 @@ footer .wordmark {
 .footer-links a {
   color: var(--ink);
   font-size: 14px;
+}
+
+/* Small cards: one line between the save button and the date, so nothing overlaps. */
+@media (max-width: 700px) {
+  .release-image .image-fallback {
+    padding: 0 4px 20px;
+  }
+  .release-image .image-fallback strong {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .release-image .image-fallback span {
+    display: none;
+  }
 }
