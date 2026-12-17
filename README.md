@@ -12,7 +12,7 @@ Sneaker release information is scattered across brand calendars, retailer pages,
 
 ## Current experience
 
-- Browse upcoming releases across Nike, adidas, New Balance, and Saucony
+- Browse upcoming releases across Nike, adidas, New Balance, Saucony, ASICS, PUMA, Reebok, Converse, Vans, HOKA, On, and Salomon
 - Search the catalog and filter saved releases
 - Surface release dates, retail prices, colorways, and launch status
 - Browse editorial sneaker culture content

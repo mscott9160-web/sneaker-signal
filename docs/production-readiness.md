@@ -6,7 +6,7 @@ Working checklist for the US MVP. Keep items unchecked until the implementation 
 
 - Region: United States
 - Audience: Collectors and everyday sneaker buyers
-- Initial brands: Nike, adidas, New Balance, Saucony
+- Brands: Nike, adidas, New Balance, Saucony, ASICS, PUMA, Reebok, Converse, Vans, HOKA, On, and Salomon
 - Data: Manual curation assisted by AI and approved feeds
 - Revenue: Affiliate links and subscriptions
 - Notifications: Email first; smartphone app and push notifications later
@@ -27,7 +27,7 @@ Working checklist for the US MVP. Keep items unchecked until the implementation 
 
 ### Product Promise
 
-Sneaker Signal Plus helps US collectors avoid missing relevant releases, restocks, and price opportunities across Nike, adidas, New Balance, and Saucony.
+Sneaker Signal Plus helps US collectors avoid missing relevant releases, restocks, and price opportunities across the supported brands.
 
 ### Free Experience
 
@@ -84,7 +84,7 @@ Dates must be stored as timezone-aware timestamps and displayed in the user's lo
 
 ### Source Hierarchy
 
-1. **Tier 1: Official brand sources**: Nike, adidas, New Balance, and Saucony launch calendars, product pages, emails, and official social announcements.
+1. **Tier 1: Official brand sources**: supported brands' launch calendars, product pages, emails, and official social announcements.
 2. **Tier 2: Authorized US retailer sources**: approved retailer launch calendars, product pages, raffle pages, and inventory feeds.
 3. **Tier 3: Licensed or approved data feeds**: partner feeds with documented freshness, field coverage, and usage rights.
 4. **Tier 4: Reputable editorial reporting**: established sneaker publications used for discovery and corroboration, not sole confirmation of commercial details.

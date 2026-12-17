@@ -10,8 +10,8 @@ every fact, and publishes. You never sign in, write to the database, verify a so
 
 ## Steps
 
-1. Choose the window. Default: the next 30 days, at most 10 releases. US and USD only. Brands: Nike
-   (including Jordan), adidas, New Balance, Saucony.
+1. Choose the window. Default: the next 30 days, at most 10 releases. US and USD only. Brands: the
+   ones in [sites.md](sites.md). Jordan counts as Nike.
 2. Discover candidates on the news sites in [sites.md](sites.md). Skip the ones marked blocked. When
    the user names a new site, add it there after one test visit and record the result.
 3. Open the official product page for each candidate. Read the name, colorway, style code, date,
@@ -64,7 +64,8 @@ every fact, and publishes. You never sign in, write to the database, verify a so
 }
 ```
 
-- `brand`: `nike`, `adidas`, `new-balance`, or `saucony`.
+- `brand`: `nike`, `adidas`, `new-balance`, `saucony`, `asics`, `puma`, `reebok`, `converse`, `vans`,
+  `hoka`, `on`, or `salomon`.
 - `launch_type`: `online`, `in_store`, `raffle`, `draw`, `restock`, or `unknown`.
 - Source `type`: `brand` (must be on the brand's own site) or `editorial`.
 - `coverage`: `release_at`, `retail_price`, `launch_type`, `status`, `product`.

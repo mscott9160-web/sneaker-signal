@@ -10,11 +10,19 @@ import {
 
 // Research files are written by an AI agent that reads untrusted web pages, so nothing in them is
 // trusted: official links must be on the brand's own site, and images are never accepted.
-const officialHosts: Record<string, string> = {
+export const officialHosts: Record<string, string> = {
   nike: "nike.com",
   adidas: "adidas.com",
   "new-balance": "newbalance.com",
   saucony: "saucony.com",
+  asics: "asics.com",
+  puma: "puma.com",
+  reebok: "reebok.com",
+  converse: "converse.com",
+  vans: "vans.com",
+  hoka: "hoka.com",
+  on: "on.com",
+  salomon: "salomon.com",
 };
 
 export type DraftSource = {

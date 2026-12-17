@@ -1,8 +1,8 @@
 # Sneaker Signal
 
 US sneaker-release intelligence for collectors and everyday buyers: verified release dates, prices,
-sources, and official retailer links. US region and USD only. Initial brands are Nike, adidas,
-New Balance, and Saucony. The state is production-oriented prototype, not a launched product.
+sources, and official retailer links. US region and USD only. Brands live in the
+`brands` table, and adding one also needs `officialHosts` in `src/draft-import.ts`. The state is production-oriented prototype, not a launched product.
 
 ## Stack
 
@@ -118,8 +118,9 @@ As of 2026-12-17:
 - Editors can save, source, review, publish, correct, and archive releases at `/editor`. Tested
   locally in a browser. The owner can open the hosted release desk; nothing is published there yet.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
-  brand links must be on the brand's own site. Tested locally, not yet deployed.
-- All 15 migrations are applied to the hosted project. It has one editor and no
+  brand links must be on the brand's own site. Deployed 2026-12-17.
+- The first 15 migrations are applied to the hosted project; `202612170001` (eight more brands) is not.
+  It has one editor and no
   published releases yet.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for

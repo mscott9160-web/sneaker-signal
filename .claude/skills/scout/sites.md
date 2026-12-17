@@ -18,3 +18,11 @@ Add a site by adding a row. Official brand sites confirm facts. News sites only 
 | adidas | https://www.adidas.com/us/release-dates | Blocked, editor checks by hand |
 | New Balance | https://www.newbalance.com/launch-calendar/ | Blocked, editor checks by hand |
 | Saucony | https://www.saucony.com/en/collections/launch-calendar/ | Not checked |
+| ASICS | https://www.asics.com/us/en-us/ | Blocked, editor checks by hand |
+| PUMA | https://us.puma.com/us/en | Home page works |
+| Reebok | https://www.reebok.com/ | Home page works |
+| Converse | https://www.converse.com/ | Blocked, editor checks by hand |
+| Vans | https://www.vans.com/en-us | Blocked, editor checks by hand |
+| HOKA | https://www.hoka.com/en/us/ | Blocked, editor checks by hand |
+| On | https://www.on.com/en-us/ | Home page works |
+| Salomon | https://www.salomon.com/en-us | Blocked, editor checks by hand |
