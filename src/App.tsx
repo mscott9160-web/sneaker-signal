@@ -15,6 +15,7 @@ import { ReleaseCard } from "./ReleaseCard";
 import { ReleaseDialog } from "./ReleaseDialog";
 import { routePaths } from "./routes";
 import { SiteFooter } from "./SiteFooter";
+import { showSignInForm, signInLinkError } from "./sign-in-link";
 import { supabase } from "./supabase-client";
 import { useAccount } from "./useAccount";
 import { useSavedReleases } from "./useSavedReleases";
@@ -75,11 +76,17 @@ function App() {
     if (accountError)
       setAuthMessage("Your account could not be checked. Reload the page to retry.");
   }, [accountError]);
+  // Someone whose sign-in link failed needs the form, which says why.
+  useEffect(() => {
+    if (signInLinkError && !loading && !checkingAccount && !user) setWantsSignIn(true);
+    // Only when the page first settles, not after a later sign-out.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, checkingAccount]);
   // The release details must finish closing first, or they would take the focus back.
   useEffect(() => {
     if (!wantsSignIn || releaseId) return;
     setWantsSignIn(false);
-    document.getElementById("account-email")?.focus();
+    showSignInForm();
   }, [releaseId, wantsSignIn]);
   const signOut = async () => {
     if (!supabase) return;
@@ -213,7 +220,11 @@ function App() {
         )}
         {!loading && releaseId && !selectedRelease && (
           <div className="status-message" role="status">
-            <p>That release is no longer listed. Here is what is coming up.</p>
+            <p>
+              {dataSource === "live"
+                ? "That release is no longer listed. Here is what is coming up."
+                : "That release cannot be shown right now. The releases below are samples."}
+            </p>
           </div>
         )}
         {(authMessage || savedError) && (
@@ -247,7 +258,11 @@ function App() {
           </div>
         )}
         {!loading && visibleReleases.length === 0 && (
-          <p className="empty">{emptyCatalogMessage(activeTab, search, releases.length)}</p>
+          <p className="empty">
+            {activeTab === "Saved" && user && (savedError || dataSource === "demo")
+              ? "Your saved releases cannot be shown right now."
+              : emptyCatalogMessage(activeTab, search, releases.length)}
+          </p>
         )}
       </section>
 

@@ -100,3 +100,8 @@ emails, and keys, because this file is public.
 | 2026-12-17 | A confirmed release could list a store as only "Tentative" | The store label now says "Availability not confirmed" |
 | 2026-12-17 | Searching for a nickname such as "Pink Thunder" found nothing | Search ignored the colorway, where nicknames are stored. It now checks it, with words in any order |
 | 2026-12-19 | The speed and load tests could not run | The computer's disk was full, which also broke the test tool's download. The owner freed space, the tool was installed again, and both tests ran |
+| 2026-12-19 | An expired or used sign-in link opened the site with no explanation | Nothing read the reason in the address. The page now explains it and shows the sign-in form |
+| 2026-12-19 | During an outage, a shared link said its release was no longer listed | The page searched the samples. It now says the release cannot be shown right now |
+| 2026-12-19 | A quick tap on save could be undone on screen | An older list replaced it. Taps now win, and requests for one release run in order |
+| 2026-12-19 | A connection problem could look like being signed out | The stored sign-in is now kept, with a message to reload |
+| 2026-12-19 | The site check could pass while visitors saw samples | It asked for less than the site does. It now checks the security policy and asks for everything the site needs |

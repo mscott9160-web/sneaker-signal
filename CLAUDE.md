@@ -55,8 +55,9 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 - `src/PhotoFallback.tsx`: the brand name shown when there is no approved photo.
 - `src/Wordmark.tsx`: the site name and logo. `src/StatusTag.tsx`: the label for each launch state.
 - `src/useSavedReleases.ts`: saving, with its message shown beside the release
-  (`src/SaveNoticeMessage.tsx`).
+  (`src/SaveNoticeMessage.tsx`). `src/saved-list.ts`: the order of saves and loads.
 - `src/AccountSignIn.tsx`: the only visitor email form. `src/useAccount.ts`: who is signed in.
+  `src/sign-in-link.ts`: explains a failed sign-in link.
 - `src/NotificationSettings.tsx`: `/settings/notifications`, which reminder emails link to. Defaults
   and checks are in `src/notification-preferences.ts`.
 - `public/`: icons, share image, web app manifest, `robots.txt`, and the 404 page.

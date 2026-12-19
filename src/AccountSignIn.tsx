@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { signInLinkError } from "./sign-in-link";
 import { supabase } from "./supabase-client";
 
 function describeAuthError(message: string) {
@@ -16,7 +17,7 @@ export function AccountSignIn({
   returnPath?: string;
 }) {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(signInLinkError ?? "");
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -62,12 +63,17 @@ export function AccountSignIn({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
+              aria-describedby={message ? "account-message" : undefined}
               required
             />
             <button type="submit" disabled={busy}>
               {busy ? "Sending..." : "Email me a sign-in link"}
             </button>
-            {message && <p role="status">{message}</p>}
+            {message && (
+              <p id="account-message" role="status">
+                {message}
+              </p>
+            )}
           </form>
         ) : (
           <p>Sign-in is not available in demo mode.</p>

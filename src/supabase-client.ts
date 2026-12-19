@@ -1,4 +1,11 @@
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import {
+  createClient,
+  isAuthRetryableFetchError,
+  type SupabaseClient,
+  type User,
+} from "@supabase/supabase-js";
+// Must load before the client is created below, because it cleans the address the client reads.
+import "./sign-in-link";
 
 export type CollectionStatus = "saved" | "bought" | "missed" | "passed";
 
@@ -67,6 +74,11 @@ export async function getCurrentUser(): Promise<{ user: User | null; error: stri
   if (!supabase) return { user: null, error: "Supabase is not configured." };
 
   const { data, error } = await supabase.auth.getUser();
+  // A connection problem does not mean the visitor signed out, so keep their stored session.
+  if (isAuthRetryableFetchError(error)) {
+    const { data: stored } = await supabase.auth.getSession();
+    return { user: stored.session?.user ?? null, error: error.message };
+  }
   return {
     user: data.user,
     error: isMissingAuthSessionError(error) ? null : (error?.message ?? null),
