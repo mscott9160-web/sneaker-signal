@@ -72,7 +72,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 - `supabase/migrations/`: schema, seeds, grants, RLS, reminder claims, `public.app_role`.
 - `supabase/functions/send-release-reminders/`: `index.ts` handler, with pure logic in `policy.ts`
   and `reminder.ts`.
-- `supabase/tests/`: opt-in end-to-end test. `npm test` skips it; `scripts/test-db.sh` runs it.
+- `supabase/tests/`: opt-in end-to-end tests for publishing, saving, and notification settings.
+  `npm test` skips them; `scripts/test-db.sh` runs them.
 
 ## Docs
 
