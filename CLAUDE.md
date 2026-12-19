@@ -138,7 +138,7 @@ As of 2026-12-17:
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
-- The owner approved `/privacy` and `/terms` on 2026-12-15, and the brand disclaimer on 2026-12-17. Get approval again and update them before any change to
+- The owner approved `/privacy` and `/terms` on 2026-12-15, the brand disclaimer on 2026-12-17, and removing Google Fonts from `/privacy` on 2026-12-19. Get approval again and update them before any change to
   data use, email, affiliate links, or providers. `VITE_CONTACT_EMAIL` must be set before launch.
 - `vercel.json` allows only the hosted Supabase project and listed page paths. Update it when either
   changes. The site is live at https://sneaker-signal.vercel.app, and every merge to `main` deploys it.
