@@ -5,10 +5,10 @@ import { SiteFooter } from "./SiteFooter";
 import { contactEmail, routePaths } from "./routes";
 import { Wordmark } from "./Wordmark";
 
-// The owner approved this text on 2026-12-15. It has not had a legal review. It describes what the
+// The owner approved this text on 2026-12-19. It has not had a legal review. It describes what the
 // site does today. Update it, and the date, before turning on reminder emails, affiliate links,
 // payments, analytics, or a new service provider.
-const lastUpdated = "December 15, 2026";
+const lastUpdated = "December 19, 2026";
 
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
@@ -71,7 +71,7 @@ export function PrivacyPage() {
       <ul>
         <li>Supabase stores account and release data and handles sign-in.</li>
         <li>Vercel hosts the website.</li>
-        <li>Google Fonts supplies fonts, and Unsplash supplies some photos.</li>
+        <li>Unsplash supplies some photos.</li>
       </ul>
       <p>
         Product photos may also load from other websites. These companies and websites receive your

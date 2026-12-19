@@ -273,8 +273,9 @@ Measured on the live home page on 2026-12-19, signed out, with 1 published relea
 | Load: 50 visitors, 4 visits each, in 6 seconds | 0 errors. Median visit 0.3 seconds, 95% within 0.75 seconds |
 
 The load test read pages and the catalog from one computer. It did not cover sign-in, saving, email, a
-large catalog, or more than 50 visitors. Lighthouse's largest
-estimated saving is serving the fonts from our own site instead of Google (about 0.8 seconds sooner to first text).
+large catalog, or more than 50 visitors. These results are
+from before the fonts moved from Google to our own site. In a local comparison of 5 phone runs each, that
+change showed the first text about 0.7 seconds sooner and the main picture about 0.3 seconds sooner.
 
 ### Free Plan Limits
 
