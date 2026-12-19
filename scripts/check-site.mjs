@@ -2,6 +2,8 @@
 // It needs no secrets: the project address and public key are read from the site's own code.
 //
 //   node scripts/check-site.mjs [https://other-address]
+import { releaseColumns } from "../src/release-columns.ts";
+
 const site = (process.argv[2] ?? "https://sneaker-signal.vercel.app").replace(/\/$/, "");
 
 async function get(url, headers = {}) {
@@ -24,7 +26,14 @@ async function check() {
   const key = /sb_publishable_[\w-]+/.exec(code)?.[0];
   if (!api || !key) throw new Error("The app is not connected to the live database");
 
-  const query = "select=id&editorial_status=eq.published";
+  // A browser refuses any address the site's own policy leaves out, but this script would not.
+  const policy = home.headers.get("content-security-policy");
+  const connect = policy.split(";").find((rule) => rule.trim().startsWith("connect-src")) ?? "";
+  if (!connect.split(/\s+/).includes(api))
+    throw new Error("The security policy blocks the live database");
+
+  const select = encodeURIComponent(releaseColumns.replaceAll(" ", ""));
+  const query = `select=${select}&editorial_status=eq.published&region=eq.US`;
   const releases = await (await get(`${api}/rest/v1/releases?${query}`, { apikey: key })).json();
   if (!Array.isArray(releases)) throw new Error("The live catalog could not be read");
   await get(`${api}/auth/v1/health`, { apikey: key });

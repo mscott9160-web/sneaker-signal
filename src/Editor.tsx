@@ -5,6 +5,7 @@ import { checkIsEditor, loadEditorData, type EditorData } from "./editor-api";
 import { EditorRelease, type RunAction } from "./EditorRelease";
 import { describeLaunch, filterFor, humanize, type EditorFilter } from "./editor-model";
 import { routePaths } from "./routes";
+import { signInLinkError } from "./sign-in-link";
 import { supabase } from "./supabase-client";
 import { Wordmark } from "./Wordmark";
 
@@ -90,7 +91,7 @@ export function Editor() {
 
 function SignIn() {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(signInLinkError ?? "");
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent) => {

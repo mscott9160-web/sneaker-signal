@@ -11,6 +11,7 @@ import {
   type Preferences,
 } from "./notification-preferences";
 import { routePaths } from "./routes";
+import { showSignInForm, signInLinkError } from "./sign-in-link";
 import {
   getNotificationPreferences,
   supabase,
@@ -132,10 +133,16 @@ function PreferencesForm() {
 
 /** Reminder emails link here, so this path must keep working: /settings/notifications. */
 export function NotificationSettings() {
-  const { user, checking } = useAccount();
+  const { user, checking, error } = useAccount();
   useEffect(() => {
     document.title = "Notification settings | Sneaker Signal";
   }, []);
+  // Someone whose sign-in link failed needs the form, which says why.
+  useEffect(() => {
+    if (signInLinkError && !checking && !user) showSignInForm();
+    // Only when the page first settles, not after a later sign-out.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [checking]);
 
   return (
     <main className="app-shell">
@@ -157,7 +164,13 @@ export function NotificationSettings() {
           </>
         )}
         {checking && <p role="status">Checking your account...</p>}
-        {!checking && !user && supabase && <p>Sign in below to see and change your settings.</p>}
+        {!checking && !user && supabase && (
+          <p role={error ? "status" : undefined}>
+            {error
+              ? "Your account could not be checked. Reload the page to retry."
+              : "Sign in below to see and change your settings."}
+          </p>
+        )}
       </article>
       {!checking && !user && (
         <AccountSignIn signedInEmail={null} returnPath={routePaths.notifications} />

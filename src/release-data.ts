@@ -1,3 +1,4 @@
+import { releaseColumns } from "./release-columns";
 import { supabase } from "./supabase-client";
 
 export type Release = {
@@ -260,12 +261,6 @@ export function isSafeRetailerUrl(value: string) {
     return false;
   }
 }
-
-const releaseColumns =
-  "id, release_at, release_timezone, retail_price, currency, launch_type, status, last_verified_at, " +
-  "published_at, products(name, colorway, image_url, brands(name)), retailer_launches(launch_url, " +
-  "launch_at, launch_type, availability_status, last_checked_at, retailers(name)), release_sources(" +
-  "field_coverage, verification_status, sources(source_type, publisher, url, reliability_tier, captured_at))";
 
 /** The API returns at most 1,000 rows, so old releases must never crowd out upcoming ones. */
 export const pastReleaseLimit = 200;
