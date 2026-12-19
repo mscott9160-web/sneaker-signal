@@ -3,6 +3,7 @@ import {
   archiveRelease,
   attachSource,
   publishRelease,
+  removeRetailerLaunch,
   reviewSource,
   saveRelease,
   setRetailerLaunch,
@@ -256,6 +257,18 @@ function RetailerStep({
 }: StepProps & { retailers: Props["retailers"] }) {
   const [retailerId, setRetailerId] = useState("");
   const [url, setUrl] = useState("");
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const nameOf = (id: string) => retailers.find((item) => item.id === id)?.name ?? "Retailer";
+
+  const remove = async (id: string) => {
+    // The first press asks, because removing a link can take the release off the site.
+    if (removingId !== id) return setRemovingId(id);
+    const removed = await run(
+      () => removeRetailerLaunch(release.id, id),
+      () => `${nameOf(id)} link removed. Review the sources again.`,
+    );
+    if (removed) setRemovingId(null);
+  };
 
   return (
     <form
@@ -274,17 +287,19 @@ function RetailerStep({
     >
       <h3>2. Official retailer link</h3>
       <p className="editor-hint">
-        Required for a confirmed release. Changing a link resets the source review
+        Required for a confirmed release. Changing or removing a link resets the source review
         {release.editorial_status === "published" && " and takes this release off the site"}.
       </p>
       {release.retailer_launches.length > 0 && (
         <ul className="editor-links">
           {release.retailer_launches.map((launch) => (
             <li key={launch.retailer_id}>
-              <strong>
-                {retailers.find(({ id }) => id === launch.retailer_id)?.name ?? "Retailer"}
-              </strong>
+              <strong>{nameOf(launch.retailer_id)}</strong>
               <SafeLink url={launch.launch_url} />
+              <button type="button" disabled={busy} onClick={() => void remove(launch.retailer_id)}>
+                {removingId === launch.retailer_id ? "Confirm: remove" : "Remove"}{" "}
+                {nameOf(launch.retailer_id)} link
+              </button>
             </li>
           ))}
         </ul>

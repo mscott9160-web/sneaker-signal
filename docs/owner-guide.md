@@ -47,6 +47,7 @@ Open the release under drafts and work down the page.
 
 1. **Release details.** Compare every field with the official page. Fix anything wrong and save.
 2. **Official retailer link.** Open it. It must go to the right shoe on the official site.
+   Choose **Remove** to take off a wrong store. Links must be on that store's own site.
 3. **Sources and review.** Open each source and check what it is listed as confirming. Write what you
    checked, then choose **Verify**, or **Reject** if it is wrong. When you add a source yourself, tick
    only the facts that page really shows.

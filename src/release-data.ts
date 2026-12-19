@@ -215,7 +215,8 @@ export function toRelease(row: DatabaseRelease): Release {
       lastCheckedAt: launch.last_checked_at,
     })),
     sources: (row.release_sources ?? [])
-      .filter((link) => link.verification_status !== "rejected")
+      // Editors can read every source, so the page must leave out unchecked ones itself.
+      .filter((link) => link.verification_status === "verified")
       .flatMap((link) => {
         const source = Array.isArray(link.sources) ? link.sources[0] : link.sources;
         return source
