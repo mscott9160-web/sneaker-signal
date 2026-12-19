@@ -104,6 +104,7 @@ enter passwords, payment details, and secret keys yourself.
 | UptimeRobot | Tells you within minutes if the site is down | [Downtime alert](production-readiness.md#downtime-alert) |
 | Cloudflare Turnstile | Stops bots from using the sign-in form. Built, but not published or switched on | Ask Claude to finish sign-in bot protection |
 | A contact address for the site | The current one is temporary | Ask Claude once you have the new address |
+| Supabase paid plan | The free plan pauses after a quiet week and makes no backups | [Free plan limits](production-readiness.md#free-plan-limits) |
 
 ## Keep the accounts safe
 

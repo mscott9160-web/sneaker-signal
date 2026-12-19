@@ -99,3 +99,4 @@ emails, and keys, because this file is public.
 | 2026-12-17 | Saving while signed out showed its message at the top of the page, away from the release | The message now appears beside the release with a link to sign-in |
 | 2026-12-17 | A confirmed release could list a store as only "Tentative" | The store label now says "Availability not confirmed" |
 | 2026-12-17 | Searching for a nickname such as "Pink Thunder" found nothing | Search ignored the colorway, where nicknames are stored. It now checks it, with words in any order |
+| 2026-12-19 | The speed and load tests could not run | The computer's disk was full, which also broke the test tool's download. The owner freed space, the tool was installed again, and both tests ran |

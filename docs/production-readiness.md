@@ -261,6 +261,33 @@ For faster alerts, add UptimeRobot. Its free plan checks every 5 minutes and all
 
 This only shows that the page is being served. It does not test the database or sign-in, so keep the GitHub check too. Change the URL when the domain changes.
 
+### Speed and Load
+
+Measured on the live home page on 2026-12-19, signed out, with 1 published release.
+
+| Check | Result |
+|---|---|
+| Lighthouse 13.9, phone (3 runs) | Performance 91 to 93; accessibility, best practices, and SEO 100 |
+| Lighthouse 13.9, desktop (1 run) | Performance 99; accessibility, best practices, and SEO 100 |
+| Main picture shown, phone | 3.1 to 3.3 seconds on a simulated slow connection. The target is 2.5 |
+| Load: 50 visitors, 4 visits each, in 6 seconds | 0 errors. Median visit 0.3 seconds, 95% within 0.75 seconds |
+
+The load test read pages and the catalog from one computer. It did not cover sign-in, saving, email, a
+large catalog, or more than 50 visitors. Lighthouse's largest
+estimated saving is serving the fonts from our own site instead of Google (about 0.8 seconds sooner to first text).
+
+### Free Plan Limits
+
+Checked 2026-12-17. Check again before relying on them.
+
+| Service | Limit | Effect |
+|---|---|---|
+| Supabase | Paused after 1 week of inactivity | Live releases and sign-in would stop. What counts as activity is not confirmed |
+| Supabase | No automatic backups | Make them by hand. Paid plans keep 7 days of daily backups and never pause |
+| Supabase | 500 MB database, 5 GB data transfer, 50,000 monthly users | Far above current use |
+| Vercel Hobby | 100 GB data transfer, 1 million requests | Going over can block the feature for 30 days |
+| Vercel Hobby | Personal, non-commercial use only | Move to a paid plan before the site earns money |
+
 ### Sign-in Email
 
 Supabase's built-in email service is for testing: 2 emails an hour for the whole project, and only to members of the Supabase team. Connect a custom email provider in Supabase Auth, with a verified domain, before promoting the site. Then raise the hourly limit, which starts at 30.
