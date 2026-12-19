@@ -51,6 +51,7 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
 - `src/LegalPages.tsx`, `src/SiteFooter.tsx`: privacy, terms, and footer links.
 - `src/App.tsx`: the release list. `src/ReleaseCard.tsx`, `src/ReleaseDialog.tsx`: one release, with
   wording in `src/release-format.ts`. `src/release-link.ts`: shareable links and the Back button.
+- `src/fonts.css`: our own copies of the fonts, with licenses in `public/font-licenses.txt`. `index.html` preloads two.
 - `src/PhotoFallback.tsx`: the brand name shown when there is no approved photo.
 - `src/Wordmark.tsx`: the site name and logo. `src/StatusTag.tsx`: the label for each launch state.
 - `src/useSavedReleases.ts`: saving, with its message shown beside the release
