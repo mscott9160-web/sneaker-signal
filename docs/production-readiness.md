@@ -249,7 +249,7 @@ A recovery into a new hosted project has not been practiced.
 1. Add the domain to the Vercel project and wait until it loads over HTTPS.
 2. In Supabase, under Authentication, URL Configuration, set the Site URL to the new address. Add the new `/editor` and `/settings/notifications` addresses to the redirect list. Sign-in links use the Site URL when an address is not on that list.
 3. Replace `https://sneaker-signal.vercel.app` in `index.html`, `public/robots.txt`, `public/sitemap.xml`, and `scripts/check-site.mjs`.
-4. Update the `APP_URL` function secret, which reminder emails use for links.
+4. Update the `APP_URL` function secret, which reminder emails use for links. The `delete-account` function also accepts requests only from `APP_URL` and the comma-separated `DELETE_ACCOUNT_ORIGINS`: keep the old address in `DELETE_ACCOUNT_ORIGINS` until it redirects. From any other address, such as a Vercel preview, account deletion fails and the page says it could not confirm.
 5. Sign in once from a phone and share one release link to check the preview.
 
 ### Downtime Alert

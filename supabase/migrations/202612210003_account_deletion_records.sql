@@ -73,5 +73,7 @@ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.schedule('sneaker-signal-prune-account-deletions', '17 3 * * *',
       'select private.prune_account_deletions()');
+  else
+    raise notice 'pg_cron is not installed: run select private.prune_account_deletions() with each backup';
   end if;
 end $$;

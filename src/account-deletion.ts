@@ -13,8 +13,15 @@ export function deletionOutcome(status: number | null, reason: unknown): Deletio
   if (status === 200) return "deleted";
   if (reason === "sign_in_again" || status === 401) return "sign_in_again";
   if (reason === "editor") return "editor";
-  // A gateway timeout may hide a deletion that went through.
-  if (status === 502 || status === 504) return "unknown";
+  // A server error without one of our reasons (a timeout, a crash, a runtime limit) may hide a
+  // deletion that went through.
+  if (
+    status >= 500 &&
+    reason !== "failed" &&
+    reason !== "unavailable" &&
+    reason !== "editor_check_failed"
+  )
+    return "unknown";
   return "refused";
 }
 
@@ -39,16 +46,21 @@ export async function requestAccountDeletion(): Promise<DeletionOutcome> {
   }
 }
 
+/**
+ * True only when the auth server says this person no longer exists. An expired or broken sign-in
+ * also fails with 401 or 403, so the status alone never counts as proof.
+ */
+export function accountGone(error: unknown) {
+  return (error as { code?: unknown } | null)?.code === "user_not_found";
+}
+
 /** After an unclear answer, asks the auth server whether the account still exists. */
 export async function accountStillExists(): Promise<boolean | null> {
   if (!supabase) return null;
   try {
     const { data, error } = await supabase.auth.getUser();
     if (data.user) return true;
-    const status = (error as { status?: number } | null)?.status;
-    // The server no longer knows this person: the account is gone.
-    if (status && [401, 403, 404].includes(status)) return false;
-    return null;
+    return accountGone(error) ? false : null;
   } catch {
     return null;
   }

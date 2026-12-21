@@ -87,8 +87,8 @@ export function PrivacyPage() {
       <p>
         You can delete your account from the <a href={routePaths.notifications}>settings page</a>.
         This also deletes your saved releases and notification settings. Copies in our backups are
-        deleted within 90 days. We keep a random account number and the deletion date, without your
-        email, for those 90 days so a restored backup cannot bring your account back.
+        deleted within 90 days. We keep a note that an account was deleted, with a random ID and the
+        date but not your email, for 90 days. This stops a restored backup from bringing it back.
       </p>
     </LegalPage>
   );

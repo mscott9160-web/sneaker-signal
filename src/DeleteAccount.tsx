@@ -18,7 +18,7 @@ type Props = {
   onSignInAgain: () => void;
 };
 
-type Step = "closed" | "confirming" | "deleting" | "unknown";
+type Step = "closed" | "confirming" | "deleting" | "unknown" | "checking";
 
 /**
  * "Delete your account", kept apart from the email choices so it works even when they fail to
@@ -32,6 +32,7 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
   const [message, setMessage] = useState("");
   const openButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const wordInput = useRef<HTMLInputElement>(null);
   const ids = useId();
 
   const checkEditor = () => {
@@ -66,7 +67,11 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (step === "deleting") return;
-    if (!isConfirmed(typed)) return setProblem(`Type ${confirmWord} to confirm`);
+    if (!isConfirmed(typed)) {
+      setProblem(`Type ${confirmWord} to confirm`);
+      // Back to the field, so the problem is read out where it can be fixed.
+      return wordInput.current?.focus();
+    }
     setProblem("");
     setMessage("");
     setStep("deleting");
@@ -74,7 +79,7 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
   };
 
   const checkAgain = async () => {
-    setStep("deleting");
+    setStep("checking");
     const exists = await accountStillExists();
     if (exists === false) return onDeleted();
     // Still there: nothing was deleted, so the person can simply try again.
@@ -103,7 +108,17 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
           </button>
         </p>
       )}
-      {editor === true && <p>{deletionMessages.editor}</p>}
+      {editor === true && (
+        <p>
+          {deletionMessages.editor}
+          {contactEmail && (
+            <>
+              {" "}
+              To close it, <a href={`mailto:${contactEmail}`}>email us</a>.
+            </>
+          )}
+        </p>
+      )}
 
       {editor === false && step === "closed" && (
         <>
@@ -132,11 +147,12 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
           aria-labelledby={`${ids}-confirm`}
         >
           <h3 id={`${ids}-confirm`} ref={heading} tabIndex={-1}>
-            Delete {email}?
+            Delete the account for {email}?
           </h3>
           <label htmlFor={`${ids}-word`}>Type {confirmWord} to confirm</label>
           <input
             id={`${ids}-word`}
+            ref={wordInput}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             autoComplete="off"
@@ -147,7 +163,7 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
             aria-describedby={problem ? `${ids}-problem` : undefined}
           />
           {problem && (
-            <p id={`${ids}-problem`} className="field-problem">
+            <p id={`${ids}-problem`} className="field-problem" role="alert">
               {problem}
             </p>
           )}
@@ -163,22 +179,24 @@ export function DeleteAccount({ email, onDeleted, onSignInAgain }: Props) {
             </p>
           )}
           <div className="delete-actions">
-            <button type="submit" className="danger-button">
-              {busy ? "Deleting..." : "Permanently delete account"}
-            </button>
             <button type="button" onClick={close} disabled={busy}>
               Keep my account
+            </button>
+            <button type="submit" className="danger-button">
+              {busy ? "Deleting..." : "Permanently delete account"}
             </button>
           </div>
         </form>
       )}
 
-      {editor === false && step === "unknown" && (
+      {editor === false && (step === "unknown" || step === "checking") && (
         <div role="alert">
-          <p>{message}</p>
-          <button type="button" onClick={() => void checkAgain()}>
-            Check again
-          </button>
+          <p>{step === "checking" ? "Checking..." : message}</p>
+          {step === "unknown" && (
+            <button type="button" onClick={() => void checkAgain()}>
+              Check again
+            </button>
+          )}
         </div>
       )}
     </section>
