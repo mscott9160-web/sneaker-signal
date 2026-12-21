@@ -29,6 +29,7 @@ type ReleaseRow = {
   id: string;
   product_id: string;
   release_at: string;
+  launch_time_known: boolean;
   release_timezone: string;
   editorial_status: string;
   status: string;
@@ -76,7 +77,9 @@ Deno.serve(async (request) => {
       ? { data: [], error: null }
       : await admin
           .from("releases")
-          .select("id, product_id, release_at, release_timezone, editorial_status, status")
+          .select(
+            "id, product_id, release_at, launch_time_known, release_timezone, editorial_status, status",
+          )
           .in("id", releaseIds)
           .eq("editorial_status", "published")
           .eq("status", "confirmed")
@@ -131,7 +134,12 @@ Deno.serve(async (request) => {
   let wouldSend = 0;
   for (const row of (candidates ?? []) as unknown as Array<
     Candidate & {
-      releases: { release_at: string; release_timezone: string; products: Candidate["product"] };
+      releases: {
+        release_at: string;
+        launch_time_known: boolean;
+        release_timezone: string;
+        products: Candidate["product"];
+      };
     }
   >) {
     const release = row.releases;
@@ -154,6 +162,8 @@ Deno.serve(async (request) => {
         releaseAt: release.release_at,
         timezone: resolveTimezone(preferences.timezone, release.release_timezone),
         reminderHours,
+        timeKnown: release.launch_time_known !== false,
+        releaseTimezone: release.release_timezone,
       };
       if (!isReminderDue(candidate, now)) {
         skipped++;

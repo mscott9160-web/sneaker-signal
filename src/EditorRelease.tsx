@@ -61,6 +61,7 @@ export function EditorRelease({ release, brands, retailers, busy, run }: Props) 
   const dirty = edited !== null && Object.keys(fields).length > 0;
   const status = release?.editorial_status;
   const archived = status === "archived";
+  const timeKnown = form.launch_time_known !== "false";
 
   const set = (key: keyof ReleaseForm) => (event: { target: { value: string } }) =>
     setEdited({ ...form, [key]: event.target.value });
@@ -126,10 +127,30 @@ export function EditorRelease({ release, brands, retailers, busy, run }: Props) 
           />
         </label>
         <div className="editor-pair">
-          <label>
-            Launch date and time
-            <input type="datetime-local" value={form.launch_local} onChange={set("launch_local")} />
-          </label>
+          {timeKnown ? (
+            <label>
+              Launch date and time
+              <input
+                type="datetime-local"
+                value={form.launch_local}
+                onChange={set("launch_local")}
+              />
+            </label>
+          ) : (
+            <label>
+              Launch date
+              <input
+                type="date"
+                value={form.launch_local.slice(0, 10)}
+                onChange={(event) =>
+                  setEdited({
+                    ...form,
+                    launch_local: event.target.value ? `${event.target.value}T00:00` : "",
+                  })
+                }
+              />
+            </label>
+          )}
           <label>
             Launch timezone
             <select value={form.release_timezone} onChange={set("release_timezone")}>
@@ -141,6 +162,24 @@ export function EditorRelease({ release, brands, retailers, busy, run }: Props) 
             </select>
           </label>
         </div>
+        <label className="editor-check">
+          <input
+            type="checkbox"
+            checked={!timeKnown}
+            onChange={(event) =>
+              setEdited({
+                ...form,
+                launch_time_known: event.target.checked ? "false" : "true",
+                // Keep the day; the time is not known.
+                launch_local:
+                  event.target.checked && form.launch_local
+                    ? `${form.launch_local.slice(0, 10)}T00:00`
+                    : form.launch_local,
+              })
+            }
+          />
+          The brand has not announced the time yet
+        </label>
         <div className="editor-pair">
           <label>
             Retail price (USD)

@@ -125,8 +125,11 @@ function parseRelease(value: Json): ReleaseDraft | string {
   if (retailerUrl && !isOfficial(retailerUrl, brand))
     return `the retailer link is not on the official ${brand} site`;
 
-  const local = text(value.launch_local);
-  if (value.launch_local != null && !local) return "the launch time is invalid";
+  // A date alone, such as 2027-01-09, means the brand has not announced the time.
+  const given = text(value.launch_local);
+  const timeKnown = !/^\d{4}-\d{2}-\d{2}$/.test(given);
+  const local = timeKnown ? given : `${given}T00:00`;
+  if (value.launch_local != null && !given) return "the launch time is invalid";
   const releaseAt = local ? localInputToIso(local, timezone) : null;
   // The round trip also catches dates that do not exist, such as February 30.
   if (local && isoToLocalInput(releaseAt, timezone) !== local) return "the launch time is invalid";
@@ -152,6 +155,7 @@ function parseRelease(value: Json): ReleaseDraft | string {
       colorway: text(value.colorway) || null,
       style_code: styleCode,
       release_at: releaseAt,
+      launch_time_known: timeKnown ? "true" : "false",
       release_timezone: timezone,
       retail_price: price === null ? null : String(price),
       launch_type: launchType,

@@ -59,12 +59,14 @@ Open the release under drafts and work down the page.
 - News sites and AI research can point you to a release. They cannot be the only proof of a date,
   price, or link.
 - Use **confirmed** only with an official date, price, and link. Otherwise use **tentative**.
+- If the brand gives the day but not the time, tick **The brand has not announced the time yet**.
+  Visitors see "time not announced" instead of a guess. Untick it and set the time once it is out.
 
 ## What each status means to visitors
 
 | Status | What visitors see |
 |---|---|
-| Confirmed | A plain label. The link says "Shop" once the launch time passes, on launch day only |
+| Confirmed | A plain label. The link says "Shop" once the launch time passes, on launch day only. With "time not announced" it never says "Shop" |
 | Tentative | A dashed label, and the date says "Expected" |
 | Postponed | A red label. An old date says "Was" |
 | Cancelled | A black label, and the date is struck through |

@@ -51,6 +51,7 @@ export type EditorSource = {
 export type EditorRelease = {
   id: string;
   release_at: string | null;
+  launch_time_known?: boolean;
   release_timezone: string;
   retail_price: number | null;
   launch_type: string;
@@ -74,6 +75,8 @@ export type ReleaseForm = {
   style_code: string;
   image_url: string;
   launch_local: string;
+  /** "true" or "false", kept as text like every other form value. */
+  launch_time_known: string;
   release_timezone: string;
   retail_price: string;
   launch_type: string;
@@ -159,6 +162,7 @@ export function releaseToForm(release: EditorRelease | null): ReleaseForm {
     style_code: release?.products?.style_code ?? "",
     image_url: release?.products?.image_url ?? "",
     launch_local: isoToLocalInput(release?.release_at ?? null, timezone),
+    launch_time_known: release?.launch_time_known === false ? "false" : "true",
     release_timezone: timezone,
     retail_price: release?.retail_price == null ? "" : String(release.retail_price),
     launch_type: release?.launch_type ?? "online",
@@ -180,21 +184,21 @@ export function formToFields(form: ReleaseForm, original: ReleaseForm | null) {
   if (
     !original ||
     form.launch_local !== original.launch_local ||
-    form.release_timezone !== original.release_timezone
+    form.release_timezone !== original.release_timezone ||
+    form.launch_time_known !== original.launch_time_known
   )
     fields.release_at = localInputToIso(form.launch_local, form.release_timezone);
   return fields;
 }
 
-export function describeLaunch(releaseAt: string | null, timeZone: string) {
+export function describeLaunch(releaseAt: string | null, timeZone: string, timeKnown = true) {
   if (!releaseAt) return "Launch date to be confirmed";
-  return new Intl.DateTimeFormat("en-US", {
+  const date = new Intl.DateTimeFormat("en-US", {
     timeZone,
     month: "short",
     day: "numeric",
     year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
+    ...(timeKnown ? { hour: "numeric", minute: "2-digit", timeZoneName: "short" } : {}),
   }).format(new Date(releaseAt));
+  return timeKnown ? date : `${date}, time not announced`;
 }

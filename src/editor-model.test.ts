@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   filterFor,
+  describeLaunch,
   formToFields,
   isoToLocalInput,
   localInputToIso,
@@ -66,9 +67,24 @@ describe("release form payload", () => {
       release_at: "2026-12-05T15:00:00.000Z",
       release_timezone: "America/New_York",
       retail_price: null,
+      launch_time_known: "true",
       launch_type: "online",
       status: "tentative",
     });
+  });
+
+  it("sends the launch day again when the time becomes unannounced", () => {
+    const original = releaseToForm(release);
+    expect(
+      formToFields(
+        { ...original, launch_time_known: "false", launch_local: "2026-12-05T00:00" },
+        original,
+      ),
+    ).toEqual({ launch_time_known: "false", release_at: "2026-12-05T05:00:00.000Z" });
+    expect(releaseToForm({ ...release, launch_time_known: false }).launch_time_known).toBe("false");
+    expect(describeLaunch("2026-12-05T05:00:00Z", "America/New_York", false)).toBe(
+      "Dec 5, 2026, time not announced",
+    );
   });
 
   it("sends only what changed on a correction and never rewrites an untouched launch time", () => {
