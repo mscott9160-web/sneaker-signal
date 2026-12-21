@@ -170,11 +170,11 @@ export function EditorRelease({ release, brands, retailers, busy, run }: Props) 
               setEdited({
                 ...form,
                 launch_time_known: event.target.checked ? "false" : "true",
-                // Keep the day; the time is not known.
-                launch_local:
-                  event.target.checked && form.launch_local
-                    ? `${form.launch_local.slice(0, 10)}T00:00`
-                    : form.launch_local,
+                // Ticked: keep the day, the time is not known. Unticked: clear the placeholder
+                // midnight so it is never saved as a real time.
+                launch_local: event.target.checked
+                  ? form.launch_local && `${form.launch_local.slice(0, 10)}T00:00`
+                  : "",
               })
             }
           />
