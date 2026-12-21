@@ -21,7 +21,7 @@ Working checklist for the US MVP. Keep items unchecked until the implementation 
 - [x] 6. Add release details and official retailer links. (Each release has its own shareable link.)
 - [x] 7. Implement persistent saved releases. (Tested locally in a browser; a save was seen in the hosted database on 2026-12-17.)
 - [ ] 8. Add real email signup and reminder delivery. (Sign-in works, but email reaches only the Supabase team until a provider is connected. Reminders are in dry run.)
-- [ ] 9. Add automated tests for ingestion, filtering, saving, signup, unsubscribe, and retailer links. (Ingestion, filtering, and retailer links have tests. Signup, saving, and settings were checked in a browser but are not in CI.)
+- [ ] 9. Add automated tests for ingestion, filtering, saving, signup, unsubscribe, and retailer links. (Ingestion, filtering, retailer links, saving, and notification settings run in CI; saving and settings against the database since 2026-12-19. The emailed sign-in link and unsubscribe are checked only in a local browser run.)
 
 ## Paid Subscription Promise
 
@@ -215,7 +215,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [x] `docs/rls-behavior-test.sql` passes: anonymous catalog reads, user isolation, blocked self-promotion to editor, and reminder claim leases with bounded attempts.
 - [x] `docs/editor-workflow-test.sql` passes: create, Tier 1 source, review, publish, correct, and archive with audit rows; regular users, users without a profile, and anonymous visitors are refused; AI-only releases cannot be published.
 - [x] `supabase/tests/editorial-live-read.test.ts` passes: a release published by a signed-in editor loads through `loadReleases()` as live, then disappears when archived.
-- [x] The `/editor` release desk passes a browser run at 1280px and 375px: emailed sign-in link (local mailbox), draft, review, publish, correct, archive, and refusal of a non-editor.
+- [x] The `/editor` release desk passes a local browser run at 1280px and 375px (not in CI): emailed sign-in link (local mailbox), draft, review, publish, correct, archive, and refusal of a non-editor.
 - [x] `bash scripts/test-db.sh` runs every database check above. The CI `database` job uses the same script and passed on GitHub on 2026-12-15.
 
 **Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
@@ -252,7 +252,7 @@ A recovery into a new hosted project has not been practiced.
 
 ### Downtime Alert
 
-`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
+`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` on a 30-minute schedule, but GitHub actually starts it every 3 to 7 hours (checked 2026-12-21). It is not a substitute for a downtime alert. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
 
 For faster alerts, add UptimeRobot. Its free plan checks every 5 minutes and allows commercial use (checked 2026-12-17). Not set up yet.
 

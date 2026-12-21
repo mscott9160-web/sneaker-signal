@@ -13,7 +13,7 @@
 | Catalog UI | Live | Browsing, search, tabs, release details, shareable links, and clear labels for every launch state. Checked from 320px to 1280px with no accessibility violations. |
 | Live catalog read path | Live | The hosted site shows its first published release (2026-12-17). If data cannot load, visitors see labeled samples; an empty live catalog stays live and empty. |
 | Editorial workflow | Live for releases | The release desk creates, imports, corrects, reviews, publishes, and archives, with audit rows. Articles and brand or retailer management remain. |
-| Saved releases and preferences | Live | Saving and the settings page work for signed-in visitors. They are tested in a browser, not in CI. |
+| Saved releases and preferences | Live | Saving and the settings page work for signed-in visitors. Both are tested against the database in CI. |
 | Reminder function | Dry run | Deployed to the hosted project and called hourly with nothing sent. A hosted test with a due reminder remains. |
 | Email production | Not ready | Resend configuration, sender/domain verification, scheduler, provider events, unsubscribe behavior, and live delivery evidence are outstanding. |
 | Billing / Plus | Not started | Stripe Checkout, Customer Portal, webhook reconciliation, entitlement state, and paid acceptance checks remain open. |
@@ -28,7 +28,7 @@
 - [x] Initial Supabase schema and follow-on catalog, access, notification, delivery, claim-lease, and retry migrations added.
 - [x] Catalog adapter maps live rows, nested products, retailers, sources, provenance, dates, prices, and nullable fields.
 - [x] Client-side release filtering, verified-status rules, timezone formatting, and HTTPS retailer URL validation covered by tests.
-- [x] Reminder function includes method and shared-secret protection, dry-run mode, release eligibility checks, duplicate-claim protection, retry bounds, and dead-letter handling.
+- [ ] Reminder function includes method and shared-secret protection, dry-run mode, release eligibility checks, duplicate-claim protection, retry bounds, and dead-letter handling. (Unticked 2026-12-21: retries never ran, because the hourly run fell outside the send window. Fixed in pull request 25, not yet live.)
 - [x] Production scheduler SQL and a documented dry-run-to-live runbook added.
 
 ## Prioritized Epics and User Stories
@@ -143,7 +143,7 @@
 1. **The hosted catalog has one published release.** It has one editor and all 18 migrations (2026-12-21). More real, verified releases are needed before launch.
 2. **Only the 200 most recent past releases load.** Upcoming releases load separately, so old ones can no longer crowd them out (tested locally with 1,101 old releases on 2026-12-17). A saved release older than those 200 does not show under Saved. Load saved releases by ID before the catalog gets that large.
 3. Resolved 2026-12-17: the live site reads approved records. Labeled samples remain only as a fallback when data cannot load.
-4. **Save and preference tests are not in CI.** Both work end to end in a local browser run. Add them to the automated checks.
+4. Resolved 2026-12-19: saving and notification settings are tested against the database in CI (pull request 20).
 5. **Reminder delivery against hosted data is not tested.** The function was fixed and deployed in dry run on 2026-12-17. The settings page that its emails link to is built and tested locally.
    **Reminder delivery is not validated.** The hourly hosted job is active and returns 200 in dry-run mode, with nothing sent (seen 2026-12-15). Controlled candidate verification must still be recorded.
 6. **Live email provider readiness is unproven.** Sender/domain verification, suppression/unsubscribe checks, live controlled delivery, and incident controls remain outstanding.
