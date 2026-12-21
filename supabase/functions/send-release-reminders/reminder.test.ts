@@ -18,7 +18,7 @@ describe("release reminder windows", () => {
   });
 
   it("formats the release in the preference timezone", () => {
-    expect(formatReminderDate(candidate)).toContain("7:00 AM");
+    expect(formatReminderDate(candidate)).toBe("on Sunday, September 13, 2026 at 7:00 AM PDT");
   });
 
   it("skips reminders shorter than a day when only the launch day is known", () => {

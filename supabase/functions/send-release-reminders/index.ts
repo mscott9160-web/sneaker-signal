@@ -1,4 +1,6 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Pinned to the version the site uses, so a new release cannot change this function unseen.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.116.0";
+import { deliveryKey, fetchAll, fetchByIds } from "./paging.ts";
 import { formatReminderDate, isReminderDue, reminderScheduledFor } from "./reminder.ts";
 import {
   constantTimeEqual,
@@ -63,37 +65,51 @@ Deno.serve(async (request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const now = new Date();
-  const { data: savedReleases, error: savedReleaseError } = await admin
-    .from("saved_releases")
-    .select("user_id, release_id")
-    .eq("collection_status", "saved");
+  const { data: savedReleases, error: savedReleaseError } = await fetchAll<{
+    user_id: string;
+    release_id: string;
+  }>((from, to) =>
+    admin
+      .from("saved_releases")
+      .select("user_id, release_id")
+      .eq("collection_status", "saved")
+      .order("user_id")
+      .order("release_id")
+      .range(from, to),
+  );
 
   if (savedReleaseError)
     return json({ error: "Could not load reminder candidates.", stage: "saved_releases" }, 500);
 
   const releaseIds = [...new Set((savedReleases ?? []).map((row) => row.release_id))];
-  const { data: releases, error: releaseError } =
-    releaseIds.length === 0
-      ? { data: [], error: null }
-      : await admin
-          .from("releases")
-          .select(
-            "id, product_id, release_at, launch_time_known, release_timezone, editorial_status, status",
-          )
-          .in("id", releaseIds)
-          .eq("editorial_status", "published")
-          .eq("status", "confirmed")
-          .eq("region", "US")
-          .not("release_at", "is", null);
+  const { data: releases, error: releaseError } = await fetchByIds<ReleaseRow>(
+    releaseIds,
+    async (group) => {
+      const { data, error } = await admin
+        .from("releases")
+        .select(
+          "id, product_id, release_at, launch_time_known, release_timezone, editorial_status, status",
+        )
+        .in("id", group)
+        .eq("editorial_status", "published")
+        .eq("status", "confirmed")
+        .eq("region", "US")
+        .not("release_at", "is", null);
+      return { data: (data ?? []) as ReleaseRow[], error };
+    },
+  );
 
   if (releaseError)
     return json({ error: "Could not load reminder candidates.", stage: "releases" }, 500);
 
   const productIds = [...new Set((releases ?? []).map((release) => release.product_id))];
-  const { data: products, error: productError } =
-    productIds.length === 0
-      ? { data: [], error: null }
-      : await admin.from("products").select("id, name").in("id", productIds);
+  const { data: products, error: productError } = await fetchByIds<ProductRow>(
+    productIds,
+    async (group) => {
+      const { data, error } = await admin.from("products").select("id, name").in("id", group);
+      return { data: (data ?? []) as ProductRow[], error };
+    },
+  );
 
   if (productError)
     return json({ error: "Could not load reminder candidates.", stage: "products" }, 500);
@@ -116,10 +132,19 @@ Deno.serve(async (request) => {
     ];
   });
 
-  const { data: preferenceRows, error: preferenceError } = await admin
-    .from("notification_preferences")
-    .select("user_id, email_enabled, reminder_hours, timezone")
-    .eq("email_enabled", true);
+  const { data: preferenceRows, error: preferenceError } = await fetchAll<{
+    user_id: string;
+    email_enabled: boolean;
+    reminder_hours: number[] | null;
+    timezone: string | null;
+  }>((from, to) =>
+    admin
+      .from("notification_preferences")
+      .select("user_id, email_enabled, reminder_hours, timezone")
+      .eq("email_enabled", true)
+      .order("user_id")
+      .range(from, to),
+  );
   if (preferenceError)
     return json(
       { error: "Could not load reminder preferences.", stage: "notification_preferences" },
@@ -127,6 +152,33 @@ Deno.serve(async (request) => {
     );
   const preferencesByUser = new Map(
     (preferenceRows ?? []).map((preference) => [preference.user_id, preference]),
+  );
+
+  // A failed send waits for its retry time. The hourly run comes after the first send's
+  // 60-minute window has closed, so retries are found here rather than by that window.
+  const { data: retryRows, error: retryError } = await fetchAll<{
+    user_id: string;
+    release_id: string;
+    reminder_hours: number;
+    scheduled_for: string;
+  }>((from, to) =>
+    admin
+      .from("release_reminder_deliveries")
+      .select("user_id, release_id, reminder_hours, scheduled_for")
+      .eq("status", "pending")
+      // Also a send that stopped mid-way: no retry time, and its claim has run out.
+      .or(
+        `next_attempt_at.lte.${now.toISOString()},` +
+          `and(next_attempt_at.is.null,lease_until.lt.${now.toISOString()})`,
+      )
+      .order("id")
+      .range(from, to),
+  );
+  if (retryError) return json({ error: "Could not load reminder retries.", stage: "retries" }, 500);
+  const retryKeys = new Set(
+    retryRows.map((row) =>
+      deliveryKey(row.user_id, row.release_id, row.reminder_hours, row.scheduled_for),
+    ),
   );
 
   let sent = 0;
@@ -153,7 +205,8 @@ Deno.serve(async (request) => {
       continue;
     }
     const product = Array.isArray(release.products) ? release.products[0] : release.products;
-    for (const reminderHours of preferences.reminder_hours ?? []) {
+    // A repeated hour must not send the same reminder twice.
+    for (const reminderHours of new Set(preferences.reminder_hours ?? [])) {
       if (!hasSelectedReminderHour(preferences.reminder_hours, reminderHours)) {
         skipped++;
         continue;
@@ -165,12 +218,13 @@ Deno.serve(async (request) => {
         timeKnown: release.launch_time_known !== false,
         releaseTimezone: release.release_timezone,
       };
-      if (!isReminderDue(candidate, now)) {
-        skipped++;
-        continue;
-      }
       const scheduledFor = reminderScheduledFor(candidate);
-      if (!scheduledFor) {
+      const retrying =
+        scheduledFor !== null &&
+        retryKeys.has(
+          deliveryKey(row.user_id, row.release_id, reminderHours, scheduledFor.toISOString()),
+        );
+      if (!scheduledFor || (!isReminderDue(candidate, now) && !retrying)) {
         skipped++;
         continue;
       }
@@ -187,13 +241,31 @@ Deno.serve(async (request) => {
           p_scheduled_for: scheduledFor.toISOString(),
           p_lease_until: new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
         })
-        .maybeSingle();
+        .maybeSingle<{ id: string; attempt_count: number; max_attempts: number }>();
       if (claimError || !delivery) {
         skipped++;
         continue;
       }
 
-      const { data: userData } = await admin.auth.admin.getUserById(row.user_id);
+      const { data: userData, error: userError } = await admin.auth.admin.getUserById(row.user_id);
+      if (userError) {
+        // A failed lookup is not a missing person: try again later.
+        const attempts = delivery.attempt_count ?? 1;
+        await admin
+          .from("release_reminder_deliveries")
+          .update({
+            status: attempts >= MAX_REMINDER_ATTEMPTS ? "dead_letter" : "pending",
+            error_message: "recipient_lookup",
+            next_attempt_at: new Date(
+              Date.now() + retryBackoffSeconds(attempts) * 1000,
+            ).toISOString(),
+            lease_until: null,
+          })
+          .eq("id", delivery.id);
+        console.warn("reminder delivery failed", { category: "recipient_lookup" });
+        skipped++;
+        continue;
+      }
       const email = userData.user?.email;
       if (!email) {
         await admin
@@ -211,7 +283,12 @@ Deno.serve(async (request) => {
       try {
         response = await fetch("https://api.resend.com/emails", {
           method: "POST",
-          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            "Content-Type": "application/json",
+            // The same key on every attempt, so a retry after a lost answer cannot send twice.
+            "Idempotency-Key": `release-reminder/${delivery.id}`,
+          },
           body: JSON.stringify({
             from: fromEmail,
             to: [email],

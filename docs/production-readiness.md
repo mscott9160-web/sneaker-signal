@@ -182,6 +182,8 @@ To disable delivery immediately, disable or unschedule `sneaker-signal-send-rele
 
 Reminders require a saved release with `editorial_status = 'published'`, `status = 'confirmed'`, a valid future `release_at`, enabled email preferences, and a selected positive reminder hour. Postponed, cancelled, sold-out, and expired releases are excluded. Invalid preference timezones fall back to the release timezone, then UTC. Production sends fail closed without `APP_URL`; the email includes `/settings/notifications` as the preferences/unsubscribe destination.
 
+A reminder is sent once per planned send time, so a rescheduled release gets a new one. A failed send is retried on later hourly runs until it succeeds, reaches 3 attempts, or the release launches, and every attempt carries the same Resend idempotency key. Only the 24-hour and 1-hour reminders can be stored. A release whose time is not announced gets only the 24-hour reminder. Reads go page by page, so more than 1,000 saves are all included.
+
 The delivery table uses a unique key, database claim function, lease timestamps, retry timestamps, and bounded attempt counts. Network and transient provider failures are retried with capped exponential backoff; exhausted or permanent failures become `dead_letter`. A lease is always cleared after a fetch or provider response so an exception cannot strand the row. Resend acknowledgement and the database update cannot be atomic: a provider may accept a message before the function loses its response, so a later retry can duplicate it. Configure and use a provider-supported idempotency key when Resend exposes one, and monitor dead-letter rows.
 
 ## Additional Implementation To-Dos

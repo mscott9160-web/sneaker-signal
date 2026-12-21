@@ -37,11 +37,16 @@ export function formatReminderDate(candidate: ReminderCandidate) {
         dateStyle: "full",
         timeZone: candidate.releaseTimezone || "UTC",
       }).format(releaseAt)} (time not announced yet)`;
-    return new Intl.DateTimeFormat("en-US", {
-      dateStyle: "full",
-      timeStyle: "short",
-      timeZone: candidate.timezone || "UTC",
+    const timeZone = candidate.timezone || "UTC";
+    const day = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone }).format(releaseAt);
+    // The zone name, such as PST, tells people in other places which time is meant.
+    const time = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+      timeZone,
     }).format(releaseAt);
+    return `on ${day} at ${time}`;
   } catch {
     return null;
   }
