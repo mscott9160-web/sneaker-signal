@@ -1050,6 +1050,73 @@ footer .wordmark {
   min-height: 1.6em;
 }
 
+/* Delete your account: kept apart from the email choices. */
+.delete-account {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.delete-account button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  background: white;
+  color: var(--ink);
+  font-size: 15px;
+}
+.delete-account .danger-button {
+  border-color: var(--coral-ink);
+  background: var(--coral-ink);
+  color: white;
+}
+.delete-account .text-button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+.delete-account button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.delete-account button:focus-visible,
+.delete-account input:focus-visible,
+.delete-confirm h3:focus-visible {
+  outline: 3px solid var(--coral-ink);
+  outline-offset: 2px;
+}
+.delete-confirm {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  padding: 18px;
+  border: 1px solid var(--coral-ink);
+  background: white;
+}
+.delete-confirm h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.delete-confirm input {
+  min-height: 48px;
+  border: 1px solid var(--muted);
+  border-radius: 0;
+  padding: 0 12px;
+  font-size: 16px;
+}
+.delete-confirm .field-problem {
+  margin: 0;
+  color: var(--coral-ink);
+  font-size: 14px;
+}
+.delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .page-message {
   max-width: 560px;
   padding: 72px 20px;

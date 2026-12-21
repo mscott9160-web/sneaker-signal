@@ -60,6 +60,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
   `src/sign-in-link.ts`: explains a failed sign-in link.
 - `src/NotificationSettings.tsx`: `/settings/notifications`, which reminder emails link to. Defaults
   and checks are in `src/notification-preferences.ts`.
+- `src/DeleteAccount.tsx`, `src/account-deletion.ts`: visitors delete their own account on that page,
+  through `supabase/functions/delete-account/` (rules in `policy.ts`). Design: `docs/account-deletion.md`.
 - `public/`: icons, share image, web app manifest, `robots.txt`, and the 404 page.
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).

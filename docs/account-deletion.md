@@ -1,6 +1,6 @@
 # Account Deletion Design
 
-Status: **waiting for the owner's approval. Nothing here is built.**
+Status: **design approved by the owner on 2026-12-21.** The privacy page text and the 90-day backup limit still need their own approval before release.
 
 Today a visitor must email us, and the owner deletes the account by hand. This lets people do it themselves from `/settings/notifications`.
 

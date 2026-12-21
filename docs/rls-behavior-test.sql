@@ -247,6 +247,47 @@ begin
   end;
 end $$;
 
+-- 10. Deletion records: only the delete-account function's service role can write them.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000a';
+do $$
+begin
+  begin
+    perform public.start_account_deletion('00000000-0000-4000-8000-00000000000a');
+    raise exception 'a signed-in user recorded an account deletion';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from private.account_deletions;
+    raise exception 'a signed-in user read the deletion records';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role anon;
+do $$
+begin
+  perform public.finish_account_deletion(gen_random_uuid());
+  raise exception 'a visitor finished an account deletion';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+set local role service_role;
+do $$
+declare v_id uuid;
+begin
+  v_id := public.start_account_deletion('00000000-0000-4000-8000-0000000000ff');
+  perform public.finish_account_deletion(v_id);
+end $$;
+reset role;
+do $$
+begin
+  if (select status from private.account_deletions
+      where user_id = '00000000-0000-4000-8000-0000000000ff') <> 'done' then
+    raise exception 'a finished deletion is not marked done';
+  end if;
+end $$;
+
 rollback;
 
 \echo 'RLS behavior checks passed.'

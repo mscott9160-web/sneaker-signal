@@ -232,13 +232,15 @@ Editors sign in by emailed link, so add the deployed `/editor` URL to the redire
 
 Run by an operator. Keep backups outside this public repository; they contain user emails and sign-in tokens.
 
-1. Back up before every hosted migration: `supabase db dump --remote` three times, with `--role-only`, with no extra flag, and with `--data-only --use-copy`, saved as `roles.sql`, `schema.sql`, and `data.sql`.
+1. Back up before every hosted migration: `supabase db dump --remote` three times, with `--role-only`, with no extra flag, and with `--data-only --use-copy`, saved as `roles.sql`, `schema.sql`, and `data.sql`. Also save the deletion records on their own: `supabase db query --remote --read-only "select id, user_id, requested_at::text as requested_at, status, done_at::text as done_at from private.account_deletions" -o csv > account-deletions.csv` (dates as text, so they load back). Delete backups older than 90 days, as the privacy page promises.
 2. Prove it: `bash scripts/restore-drill.sh /path/to/backup`. It replaces the local database, checks every restored row count, and then wipes the copy. The 2026-12-17 backup and all three 2026-12-21 hosted backups passed.
 3. For a real recovery, restore into a new Supabase project in the order the script uses. A plain restore is not enough:
    - Backups leave out the `on_auth_user_created` trigger. Recreate it, or new users get no profile.
    - Skip sign-in sessions and tokens. Everyone signs in again.
    - Backups also leave out migration history, the hourly reminder job, Edge Functions and their secrets, and Auth settings (site address, redirect list, email provider). Set those up again by hand.
    - Update the Vercel settings and the allowed address in `vercel.json` to the new project.
+   - Delete again every account deleted after the backup was made: follow [reapply-account-deletions.sql](reapply-account-deletions.sql) with the newest `account-deletions.csv`, not the one in the restored backup.
+   - Redeploy `delete-account` with `--no-verify-jwt` and set `APP_URL` (and `DELETE_ACCOUNT_ORIGINS` for any second address).
 
 A recovery into a new hosted project has not been practiced.
 
