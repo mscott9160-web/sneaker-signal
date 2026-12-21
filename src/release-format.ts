@@ -2,7 +2,9 @@ import { formatLaunchTime, type Release, type RetailerLaunch } from "./release-d
 import { isVerifiedRelease } from "./release-model";
 import { calendarDaysUntil, isPastRelease, isPlannedDateDropped } from "./release-timing";
 
-type Scheduled = Pick<Release, "releaseDate" | "releaseTimezone" | "status">;
+type Scheduled = Pick<Release, "releaseDate" | "releaseTimezone" | "status"> & {
+  timeKnown?: boolean;
+};
 
 /** Says in words when a date is not firm, so the meaning never depends on color alone. */
 function withCertainty(text: string, release: Scheduled, now: Date) {
@@ -18,11 +20,15 @@ export function formatReleaseDateTime(release: Scheduled, now = new Date()) {
     month: "short",
     day: "numeric",
     year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
+    ...(release.timeKnown === false
+      ? {}
+      : { hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
   }).format(new Date(release.releaseDate));
-  return withCertainty(text, release, now);
+  return withCertainty(
+    release.timeKnown === false ? `${text}, time not announced` : text,
+    release,
+    now,
+  );
 }
 
 /** Adds the date when a retailer does not launch on the release's main day. */
@@ -34,6 +40,8 @@ export function formatRetailerTime(
   const { launchAt } = retailer;
   const time = formatLaunchTime(launchAt, release.releaseTimezone);
   if (!launchAt || !time) return "Launch time TBC";
+  // The stored time is only a placeholder for the day, so never show it.
+  if (release.timeKnown === false) return "Time not announced";
   // Judge this retailer by its own date: a postponed release can have a new one here.
   const launch = { ...release, releaseDate: launchAt };
   const sameDay =
@@ -83,7 +91,8 @@ export function retailerActionLabel(
     return view;
   if (["raffle", "draw"].includes(retailer.launchType)) return "Enter raffle";
   const launchAt = retailer.launchAt ?? release.releaseDate;
-  const launched = launchAt !== null && new Date(launchAt) <= now;
+  // Without an announced time, midnight is a guess, so never claim the shoe is on sale yet.
+  const launched = release.timeKnown !== false && launchAt !== null && new Date(launchAt) <= now;
   return launched && ["online", "in_store", "restock"].includes(retailer.launchType)
     ? "Shop"
     : view;

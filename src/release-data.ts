@@ -4,6 +4,8 @@ import { supabase } from "./supabase-client";
 export type Release = {
   id: string;
   releaseDate: string | null;
+  /** False when the brand gave the day but not the time. The date is then stored as midnight. */
+  timeKnown: boolean;
   day: string;
   month: string;
   brand: string;
@@ -110,6 +112,7 @@ export function buildDemoReleases(now = new Date()): Release[] {
     return {
       ...seed,
       releaseDate,
+      timeKnown: true,
       ...formatReleaseDateParts(releaseDate, demoTimezone),
       currency: "USD",
       status: "",
@@ -129,6 +132,7 @@ export const demoReleases: Release[] = buildDemoReleases();
 export type DatabaseRelease = {
   id: string;
   release_at: string | null;
+  launch_time_known?: boolean;
   retail_price: number | null;
   currency: string;
   status: string;
@@ -184,6 +188,7 @@ export function toRelease(row: DatabaseRelease): Release {
   return {
     id: row.id,
     releaseDate: row.release_at,
+    timeKnown: row.launch_time_known !== false,
     day: dateParts.day,
     month: dateParts.month,
     brand: brandName?.toUpperCase() ?? "UNKNOWN",

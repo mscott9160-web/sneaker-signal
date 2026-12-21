@@ -341,6 +341,38 @@ begin
 end $$;
 reset role;
 
+-- 8. A launch day without an announced time is stored as midnight where the release launches.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000f';
+do $$
+declare
+  r uuid;
+  v public.releases;
+begin
+  r := public.editor_save_release(jsonb_build_object(
+    'brand_slug', 'nike', 'product_name', 'No Time Shoe', 'release_at', '2027-03-07T18:45:00Z',
+    'release_timezone', 'America/Los_Angeles', 'retail_price', 120, 'launch_time_known', false));
+  select * into v from public.releases where id = r;
+  if v.launch_time_known or v.release_at <> '2027-03-07T08:00:00Z'::timestamptz then
+    raise exception 'an unannounced time was not kept as the launch day: % %',
+      v.launch_time_known, v.release_at;
+  end if;
+  -- Announcing the time later keeps the time the editor gives.
+  perform public.editor_save_release(jsonb_build_object(
+    'launch_time_known', true, 'release_at', '2027-03-07T18:00:00Z'), r, 'Time announced');
+  select * into v from public.releases where id = r;
+  if not v.launch_time_known or v.release_at <> '2027-03-07T18:00:00Z'::timestamptz then
+    raise exception 'an announced time was not saved: % %', v.launch_time_known, v.release_at;
+  end if;
+  -- A release saved without the field keeps an announced time.
+  r := public.editor_save_release(jsonb_build_object(
+    'brand_slug', 'nike', 'product_name', 'Timed Shoe', 'release_at', '2027-03-07T15:00:00Z'));
+  if not (select launch_time_known from public.releases where id = r) then
+    raise exception 'a new release should have an announced time by default';
+  end if;
+end $$;
+reset role;
+
 rollback;
 
 \echo 'Editorial workflow checks passed.'

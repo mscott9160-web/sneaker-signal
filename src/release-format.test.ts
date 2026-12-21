@@ -25,6 +25,23 @@ describe("release wording", () => {
     expect(formatRetailerTime({ launchAt: release.releaseDate }, release)).toBe("10:00 AM EST");
   });
 
+  it("never shows a time, or Shop, when only the launch day is known", () => {
+    const day = { ...release, releaseDate: "2026-12-19T05:00:00Z", timeKnown: false };
+    expect(formatReleaseDateTime(day)).toBe("Sat, Dec 19, 2026, time not announced");
+    expect(formatReleaseDateTime({ ...day, status: "tentative" }, before)).toBe(
+      "Expected Sat, Dec 19, 2026, time not announced",
+    );
+    expect(formatRetailerTime({ launchAt: day.releaseDate }, day)).toBe("Time not announced");
+    const nike = {
+      name: "Nike",
+      launchAt: day.releaseDate,
+      launchType: "online",
+      availabilityStatus: "confirmed",
+    };
+    expect(retailerActionLabel(nike, day, after)).toBe("View at Nike");
+    expect(retailerActionLabel(nike, { ...day, timeKnown: true }, after)).toBe("Shop");
+  });
+
   it("dates the last check in US Eastern time", () => {
     expect(formatLastChecked("2026-12-18T02:00:00Z")).toBe("Last checked Dec 17, 2026");
     expect(formatLastChecked(null)).toBe("Not checked yet");

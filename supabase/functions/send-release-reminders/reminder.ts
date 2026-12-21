@@ -2,6 +2,9 @@ export type ReminderCandidate = {
   releaseAt: string;
   timezone: string;
   reminderHours: number;
+  /** False when only the launch day is known; releaseAt is then midnight in releaseTimezone. */
+  timeKnown?: boolean;
+  releaseTimezone?: string;
 };
 
 export function reminderScheduledFor(candidate: ReminderCandidate) {
@@ -9,7 +12,9 @@ export function reminderScheduledFor(candidate: ReminderCandidate) {
   if (
     !Number.isFinite(releaseAt.getTime()) ||
     !Number.isInteger(candidate.reminderHours) ||
-    candidate.reminderHours <= 0
+    candidate.reminderHours <= 0 ||
+    // A reminder "1 hour before" an unknown time would arrive at a made-up hour, so skip it.
+    (candidate.timeKnown === false && candidate.reminderHours < 24)
   )
     return null;
   return new Date(releaseAt.getTime() - candidate.reminderHours * 60 * 60 * 1000);
@@ -26,6 +31,12 @@ export function formatReminderDate(candidate: ReminderCandidate) {
   const releaseAt = new Date(candidate.releaseAt);
   if (!Number.isFinite(releaseAt.getTime())) return null;
   try {
+    // The day belongs to the release's own timezone: in another one, midnight is the day before.
+    if (candidate.timeKnown === false)
+      return `on ${new Intl.DateTimeFormat("en-US", {
+        dateStyle: "full",
+        timeZone: candidate.releaseTimezone || "UTC",
+      }).format(releaseAt)} (time not announced yet)`;
     return new Intl.DateTimeFormat("en-US", {
       dateStyle: "full",
       timeStyle: "short",

@@ -228,7 +228,13 @@ function ReleaseDesk() {
                 <strong>
                   {release.products?.brands?.name} {release.products?.name}
                 </strong>
-                <span>{describeLaunch(release.release_at, release.release_timezone)}</span>
+                <span>
+                  {describeLaunch(
+                    release.release_at,
+                    release.release_timezone,
+                    release.launch_time_known !== false,
+                  )}
+                </span>
                 <span className="editor-badges">
                   <span className={`editor-badge state-${release.editorial_status}`}>
                     {humanize(release.editorial_status)}

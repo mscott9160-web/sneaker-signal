@@ -70,3 +70,5 @@ every fact, and publishes. You never sign in, write to the database, verify a so
 - Source `type`: `brand` (must be on the brand's own site) or `editorial`.
 - `coverage`: `release_at`, `retail_price`, `launch_type`, `status`, `product`.
 - Optional: `colorway`, `launch_local`, `price`, `retailer_url`, `notes`.
+- `launch_local`: a date and time, or a date alone such as `2027-01-09` when the brand has given the
+  day but not the time. Never guess a time.

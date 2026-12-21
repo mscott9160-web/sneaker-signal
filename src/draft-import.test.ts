@@ -42,11 +42,22 @@ describe("parseDrafts", () => {
       colorway: "Sea of Red",
       style_code: "IH7423-601",
       release_at: "2026-12-21T15:00:00.000Z",
+      launch_time_known: "true",
       release_timezone: "America/New_York",
       retail_price: "140",
       launch_type: "unknown",
       status: "confirmed",
     });
+  });
+
+  it("reads a date without a time as a launch day whose time is not announced", () => {
+    const { drafts, problems } = parse([{ ...entry, launch_local: "2026-12-21" }]);
+    expect(problems).toEqual([]);
+    expect(drafts[0].fields).toMatchObject({
+      release_at: "2026-12-21T05:00:00.000Z",
+      launch_time_known: "false",
+    });
+    expect(parse([{ ...entry, launch_local: "2027-02-30" }]).problems).toHaveLength(1);
   });
 
   it("keeps missing facts empty and defaults to tentative", () => {
@@ -68,7 +79,6 @@ describe("parseDrafts", () => {
     ["a text price", { price: "140" }],
     ["a zero price", { price: 0 }],
     ["a date that does not exist", { launch_local: "2027-02-30T10:00" }],
-    ["a date without a time", { launch_local: "2026-12-21" }],
     ["an unknown timezone", { timezone: "Mars/Base" }],
     ["a lookalike retailer", { retailer_url: "https://nike.com.evil.example/x" }],
     ["a lookalike suffix", { retailer_url: "https://notnike.com/x" }],

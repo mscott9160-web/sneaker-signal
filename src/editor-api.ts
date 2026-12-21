@@ -34,7 +34,8 @@ export async function loadEditorData(): Promise<Result<EditorData>> {
       client
         .from("releases")
         .select(
-          "id, release_at, release_timezone, retail_price, launch_type, status, editorial_status, " +
+          "id, release_at, launch_time_known, release_timezone, retail_price, launch_type, status, " +
+            "editorial_status, " +
             "products(name, colorway, style_code, image_url, brands(name, slug)), " +
             "retailer_launches(retailer_id, launch_url), release_sources(source_id, field_coverage, " +
             "verification_status, editor_notes, sources(publisher, url, reliability_tier))",

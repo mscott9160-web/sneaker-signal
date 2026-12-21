@@ -21,6 +21,22 @@ describe("release reminder windows", () => {
     expect(formatReminderDate(candidate)).toContain("7:00 AM");
   });
 
+  it("skips reminders shorter than a day when only the launch day is known", () => {
+    const day = { ...candidate, releaseAt: "2026-09-13T04:00:00Z", timeKnown: false };
+    expect(reminderScheduledFor({ ...day, reminderHours: 1 })).toBeNull();
+    expect(reminderScheduledFor(day)?.toISOString()).toBe("2026-09-12T04:00:00.000Z");
+  });
+
+  it("names the launch day in the release's own timezone when the time is unknown", () => {
+    const day = {
+      ...candidate,
+      releaseAt: "2026-09-13T04:00:00Z",
+      timeKnown: false,
+      releaseTimezone: "America/New_York",
+    };
+    expect(formatReminderDate(day)).toBe("on Sunday, September 13, 2026 (time not announced yet)");
+  });
+
   it("does not throw for an invalid timezone", () => {
     expect(formatReminderDate({ ...candidate, timezone: "Not/A_Timezone" })).toBeNull();
   });
