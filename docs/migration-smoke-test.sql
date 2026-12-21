@@ -27,7 +27,8 @@ begin
 
   if (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
     and proname in ('editor_save_release', 'editor_attach_source', 'editor_set_retailer_launch',
-      'editor_review_source', 'editor_publish_release', 'editor_archive_release')) <> 6 then
+      'editor_remove_retailer_launch', 'editor_review_source', 'editor_publish_release',
+      'editor_archive_release')) <> 7 then
     raise exception 'editorial workflow functions are missing or duplicated';
   end if;
 

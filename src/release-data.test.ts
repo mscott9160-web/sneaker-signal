@@ -186,11 +186,12 @@ describe("source trust labels", () => {
     },
   });
 
-  it("lists official sources first and hides rejected ones", () => {
+  it("lists official sources first and shows only verified ones", () => {
     const { sources } = toRelease({
       ...liveRow,
       release_sources: [
-        link("pending", 4, "News"),
+        link("verified", 4, "News"),
+        link("pending", 4, "Not reviewed"),
         link("rejected", 1, "Wrong page"),
         link("verified", 1, "Nike"),
       ],

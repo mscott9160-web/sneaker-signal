@@ -77,6 +77,12 @@ export const setRetailerLaunch = (releaseId: string, retailerId: string, url: st
     p_launch_url: url.trim(),
   });
 
+export const removeRetailerLaunch = (releaseId: string, retailerId: string) =>
+  call<null>("editor_remove_retailer_launch", {
+    p_release_id: releaseId,
+    p_retailer_id: retailerId,
+  });
+
 export const attachSource = (
   releaseId: string,
   source: { type: string; publisher: string; url: string; coverage: string[] },

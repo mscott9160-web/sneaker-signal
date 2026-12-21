@@ -219,6 +219,8 @@
 }
 .editor-links li {
   display: grid;
+  justify-items: start;
+  gap: 6px;
 }
 .editor-source,
 .editor-subform {

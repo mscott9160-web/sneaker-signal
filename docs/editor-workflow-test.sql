@@ -52,6 +52,12 @@ begin
   perform pg_temp.expect_error(format(
     'select public.editor_set_retailer_launch(%L, %L, %L)', c.release_id, c.retailer_id,
     'https://nike.com@evil.example/x'), '22023', 'https://');
+  perform pg_temp.expect_error(format(
+    'select public.editor_set_retailer_launch(%L, %L, %L)', c.release_id, c.retailer_id,
+    'https://www.notnike.com/x'), '22023', 'must be on nike.com');
+  perform pg_temp.expect_error(format(
+    'select public.editor_set_retailer_launch(%L, %L, %L)', c.release_id, c.retailer_id,
+    'https://nike.com.evil.example/x'), '22023', 'must be on nike.com');
   perform public.editor_set_retailer_launch(c.release_id, c.retailer_id,
     'https://www.nike.com/launch/t/workflow-test');
 
@@ -95,6 +101,8 @@ begin
   perform pg_temp.expect_error(format(
     'select public.editor_set_retailer_launch(%L, %L, ''https://example.com'')',
     c.release_id, c.retailer_id), '42501');
+  perform pg_temp.expect_error(format(
+    'select public.editor_remove_retailer_launch(%L, %L)', c.release_id, c.retailer_id), '42501');
   perform pg_temp.expect_error(format(
     'select public.editor_review_source(%L, %L, true, ''x'')', c.release_id, c.source_id), '42501');
   perform pg_temp.expect_error(format(
@@ -226,6 +234,112 @@ begin
     raise exception 'deleting an editor lost or kept the wrong history';
   end if;
 end $$;
+
+-- 7. A confirmed release needs a date, a price, a store link, and more than a news source.
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-00000000000f', 'rules-editor@example.test');
+update public.profiles set role = 'editor' where id = '00000000-0000-4000-8000-00000000000f';
+create temporary table rules (release_id uuid, good_id uuid, bad_id uuid, unread_id uuid);
+grant select, insert on rules to anon, authenticated;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000f';
+
+do $$
+declare
+  nike uuid := (select id from public.retailers where name = 'Nike');
+  adidas uuid := (select id from public.retailers where name = 'adidas');
+  complete jsonb := jsonb_build_object('brand_slug', 'nike', 'product_name', 'Rules Test Shoe',
+    'release_at', now() + interval '10 days', 'retail_price', 185, 'launch_type', 'online',
+    'status', 'confirmed');
+  page text := 'https://www.nike.com/launch/t/rules-test';
+  r uuid;
+  good uuid;
+  bad uuid;
+  unread uuid;
+  problem text;
+  retailer record;
+begin
+  foreach problem in array array['release_at', 'retail_price', 'retailer', 'news'] loop
+    r := public.editor_save_release(case when problem in ('release_at', 'retail_price')
+      then complete - problem else complete end);
+    if problem <> 'retailer' then
+      perform public.editor_set_retailer_launch(r, nike, page);
+    end if;
+    good := public.editor_attach_source(r,
+      (case when problem = 'news' then 'editorial' else 'brand' end)::public.source_type,
+      'Rules source', page, array['release_at', 'retail_price']);
+    if coalesce(public.editor_review_source(r, good, true, 'Checked'), '') not like (case problem
+      when 'release_at' then '%launch date and time%' when 'retail_price' then '%retail price%'
+      when 'retailer' then '%official retailer link%' else '%brand, retailer, or licensed%' end) then
+      raise exception 'a confirmed release was accepted without: %', problem;
+    end if;
+  end loop;
+
+  -- Every retailer accepts its own official address, and no other retailer's.
+  r := public.editor_save_release(complete);
+  for retailer in select id, name, official_us_url from public.retailers loop
+    perform public.editor_set_retailer_launch(r, retailer.id, retailer.official_us_url);
+    if retailer.id <> nike then
+      perform pg_temp.expect_error(format(
+        'select public.editor_set_retailer_launch(%L, %L, %L)', r, retailer.id, page),
+        '22023', 'must be on');
+    end if;
+  end loop;
+
+  -- Removing a wrong link reopens review, keeps history, and does not revive a rejected source.
+  r := public.editor_save_release(complete);
+  perform public.editor_set_retailer_launch(r, nike, page);
+  perform public.editor_set_retailer_launch(r, adidas, 'https://www.adidas.com/us/wrong');
+  bad := public.editor_attach_source(r, 'editorial', 'Wrong page', 'https://example.com/wrong',
+    array['release_at']);
+  good := public.editor_attach_source(r, 'brand', 'Nike', page, array['release_at', 'retail_price']);
+  perform public.editor_review_source(r, bad, false, 'Wrong shoe');
+  perform public.editor_review_source(r, good, true, 'Checked');
+  perform public.editor_publish_release(r);
+  perform public.editor_remove_retailer_launch(r, adidas);
+  if (select editorial_status from public.releases where id = r) <> 'needs_review'
+    or (select count(*) from public.retailer_launches where release_id = r) <> 1 then
+    raise exception 'removing a link did not reopen review or removed the wrong link';
+  end if;
+  if (select verification_status from public.release_sources where source_id = bad) <> 'rejected'
+    or (select verification_status from public.release_sources where source_id = good) <> 'pending'
+  then
+    raise exception 'reopening review changed the wrong sources';
+  end if;
+  if not exists (select 1 from public.editorial_changes where record_id = r
+    and changed_fields ->> 'action' = 'remove_retailer_launch'
+    and changed_fields #>> '{before,retailer_launches}' like '%adidas.com/us/wrong%') then
+    raise exception 'the removed link is not in the history';
+  end if;
+  perform pg_temp.expect_error(format(
+    'select public.editor_remove_retailer_launch(%L, %L)', r, adidas), 'P0002', 'not linked');
+
+  unread := public.editor_attach_source(r, 'editorial', 'Not reviewed', 'https://example.com/new',
+    array['product']);
+  perform public.editor_review_source(r, good, true, 'Checked again');
+  perform public.editor_publish_release(r);
+  insert into rules values (r, good, bad, unread);
+  if (select count(*) from public.release_sources where release_id = r) <> 3 then
+    raise exception 'an editor cannot see every source';
+  end if;
+end $$;
+reset role;
+
+-- Visitors see only the verified source, in both tables.
+set local role anon;
+set local request.jwt.claim.sub = '';
+do $$
+declare v rules;
+begin
+  select * into v from rules;
+  if (select array_agg(source_id) from public.release_sources where release_id = v.release_id)
+      is distinct from array[v.good_id]
+    or (select array_agg(id) from public.sources where id in (v.good_id, v.bad_id, v.unread_id))
+      is distinct from array[v.good_id] then
+    raise exception 'a visitor can see a source that no editor verified';
+  end if;
+end $$;
+reset role;
 
 rollback;
 
