@@ -21,7 +21,7 @@ Working checklist for the US MVP. Keep items unchecked until the implementation 
 - [x] 6. Add release details and official retailer links. (Each release has its own shareable link.)
 - [x] 7. Implement persistent saved releases. (Tested locally in a browser; a save was seen in the hosted database on 2026-12-17.)
 - [ ] 8. Add real email signup and reminder delivery. (Sign-in works, but email reaches only the Supabase team until a provider is connected. Reminders are in dry run.)
-- [ ] 9. Add automated tests for ingestion, filtering, saving, signup, unsubscribe, and retailer links. (Ingestion, filtering, and retailer links have tests. Signup, saving, and settings were checked in a browser but are not in CI.)
+- [ ] 9. Add automated tests for ingestion, filtering, saving, signup, unsubscribe, and retailer links. (Ingestion, filtering, retailer links, saving, and notification settings run in CI; saving and settings against the database since 2026-12-19. The emailed sign-in link and unsubscribe are checked only in a local browser run.)
 
 ## Paid Subscription Promise
 
@@ -215,14 +215,14 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 - [x] `docs/rls-behavior-test.sql` passes: anonymous catalog reads, user isolation, blocked self-promotion to editor, and reminder claim leases with bounded attempts.
 - [x] `docs/editor-workflow-test.sql` passes: create, Tier 1 source, review, publish, correct, and archive with audit rows; regular users, users without a profile, and anonymous visitors are refused; AI-only releases cannot be published.
 - [x] `supabase/tests/editorial-live-read.test.ts` passes: a release published by a signed-in editor loads through `loadReleases()` as live, then disappears when archived.
-- [x] The `/editor` release desk passes a browser run at 1280px and 375px: emailed sign-in link (local mailbox), draft, review, publish, correct, archive, and refusal of a non-editor.
+- [x] The `/editor` release desk passes a local browser run at 1280px and 375px (not in CI): emailed sign-in link (local mailbox), draft, review, publish, correct, archive, and refusal of a non-editor.
 - [x] `bash scripts/test-db.sh` runs every database check above. The CI `database` job uses the same script and passed on GitHub on 2026-12-15.
 
 **Defect found and fixed:** anonymous reads of `brands`, `products`, `releases`, and other catalog tables failed with `permission denied for function is_editor`, because the editor policies also applied to `anon`. Migration `202611130001` scopes them to `authenticated`.
 
 ### Hosted Project Partly Validated
 
-**Status:** Mostly resolved on 2026-12-17. All 18 migrations are applied (the last on 2026-12-21), one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
+**Status:** Mostly resolved on 2026-12-17. All 20 migrations are applied (the last on 2026-12-21), one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
 
 The hosted project grants fewer default permissions than the local stack, so a local pass can hide a missing grant. New migrations must grant every permission they need explicitly. The three migrations passed the SQL tests locally with the hosted permissions copied in; the end-to-end API test has not been run that way.
 
@@ -233,7 +233,7 @@ Editors sign in by emailed link, so add the deployed `/editor` URL to the redire
 Run by an operator. Keep backups outside this public repository; they contain user emails and sign-in tokens.
 
 1. Back up before every hosted migration: `supabase db dump --remote` three times, with `--role-only`, with no extra flag, and with `--data-only --use-copy`, saved as `roles.sql`, `schema.sql`, and `data.sql`.
-2. Prove it: `bash scripts/restore-drill.sh /path/to/backup`. It replaces the local database, checks every restored row count, and then wipes the copy. The 2026-12-17 and 2026-12-21 hosted backups passed.
+2. Prove it: `bash scripts/restore-drill.sh /path/to/backup`. It replaces the local database, checks every restored row count, and then wipes the copy. The 2026-12-17 backup and all three 2026-12-21 hosted backups passed.
 3. For a real recovery, restore into a new Supabase project in the order the script uses. A plain restore is not enough:
    - Backups leave out the `on_auth_user_created` trigger. Recreate it, or new users get no profile.
    - Skip sign-in sessions and tokens. Everyone signs in again.
@@ -252,7 +252,7 @@ A recovery into a new hosted project has not been practiced.
 
 ### Downtime Alert
 
-`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` about every 30 minutes. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
+`.github/workflows/site-check.yml` runs `scripts/check-site.mjs` on a 30-minute schedule, but GitHub actually starts it every 3 to 7 hours (checked 2026-12-21). It is not a substitute for a downtime alert. It loads each page, checks the security headers, and reads the live catalog the way a visitor's browser does. When it fails, GitHub emails the person who last changed the schedule, if their GitHub notifications for Actions are on. GitHub can delay scheduled runs: the first one started about four hours after the check was added. GitHub also pauses them after 60 days without repository activity. Run it by hand with `node scripts/check-site.mjs`.
 
 For faster alerts, add UptimeRobot. Its free plan checks every 5 minutes and allows commercial use (checked 2026-12-17). Not set up yet.
 

@@ -136,7 +136,7 @@ As of 2026-12-17:
   was published there on 2026-12-17.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
   brand links must be on the brand's own site. Deployed 2026-12-17.
-- All 18 migrations are applied to the hosted project (the last on 2026-12-21). It has one editor.
+- All 20 migrations are applied to the hosted project (the last on 2026-12-21). It has one editor.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
@@ -149,5 +149,5 @@ As of 2026-12-17:
 - `origin/claude/ecstatic-edison-el53ee` is unmerged. It has an `/editor` page, legal pages,
   unsubscribe, and Vercel config. Its editor functions are superseded by `202612150001`.
 - Reminder email is not live. The fixed function was deployed in dry run on 2026-12-17. Billing is not started.
-- `.github/workflows/site-check.yml` checks the live site about every 30 minutes. Change the address in
+- `.github/workflows/site-check.yml` checks the live site every few hours (GitHub delays its schedule). Change the address in
   `scripts/check-site.mjs` when the domain changes.
