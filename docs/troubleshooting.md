@@ -105,5 +105,6 @@ emails, and keys, because this file is public.
 | 2026-12-19 | A quick tap on save could be undone on screen | An older list replaced it. Taps now win, and requests for one release run in order |
 | 2026-12-19 | A connection problem could look like being signed out | The stored sign-in is now kept, with a message to reload |
 | 2026-12-19 | The site check could pass while visitors saw samples | It asked for less than the site does. It now checks the security policy and asks for everything the site needs |
-| 2026-12-19 | A rejected source could reappear after a correction, and unchecked sources were public | Reopening review reset every source. Only verified sources are reset now, and visitors see only verified ones. Needs migration `202612190001` |
-| 2026-12-19 | A wrong store link could not be removed, and any address was accepted | The release desk can now remove a link, and the database checks that it is on the store's own site. Needs migration `202612190001` |
+| 2026-12-19 | A rejected source could reappear after a correction, and unchecked sources were public | Reopening review reset every source. Only verified sources are reset now, and visitors see only verified ones. Live since 2026-12-21 (migration `202612190001`, pull request 22) |
+| 2026-12-19 | A wrong store link could not be removed, and any address was accepted | The release desk can now remove a link, and the database checks that it is on the store's own site. Live since 2026-12-21 (migration `202612190001`, pull request 22) |
+| 2026-12-21 | Local database tests could not connect after a computer restart | The local gateway container lost its port. `docker restart supabase_kong_sneaker-signal` fixed it. Local only |
