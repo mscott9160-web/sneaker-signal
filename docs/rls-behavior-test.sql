@@ -208,6 +208,39 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
+-- 8. A sent reminder is not sent again, but a rescheduled release gets a new one.
+set local role service_role;
+do $$
+declare claimed integer;
+begin
+  update public.release_reminder_deliveries set status = 'sent', attempt_count = 1
+  where user_id = '00000000-0000-4000-8000-00000000000a' and reminder_hours = 24;
+  select count(*) into claimed from public.claim_release_reminder_delivery(
+    '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a1', 24,
+    now(), now() + interval '10 minutes');
+  if claimed <> 0 then
+    raise exception 'a sent reminder was claimed again';
+  end if;
+  select count(*) into claimed from public.claim_release_reminder_delivery(
+    '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a1', 24,
+    now() + interval '2 days', now() + interval '10 minutes');
+  if claimed <> 1 then
+    raise exception 'a rescheduled release did not get a new reminder';
+  end if;
+end $$;
+reset role;
+
+-- 9. Only the reminders the settings page offers can be stored.
+do $$
+begin
+  begin
+    update public.notification_preferences set reminder_hours = '{24,1,5}'
+    where user_id = '00000000-0000-4000-8000-00000000000a';
+    raise exception 'an unsupported reminder hour was stored';
+  exception when check_violation then null;
+  end;
+end $$;
+
 rollback;
 
 \echo 'RLS behavior checks passed.'
