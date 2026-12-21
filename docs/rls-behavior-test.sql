@@ -288,6 +288,24 @@ begin
   end if;
 end $$;
 
+-- 11. Cleanup keeps a finished deletion even if it was never marked done, and honours 90 days.
+do $$
+begin
+  insert into private.account_deletions (user_id, requested_at, status, done_at) values
+    ('00000000-0000-4000-8000-0000000000f1', now() - interval '2 hours', 'pending', null),
+    ('00000000-0000-4000-8000-0000000000f2', now() - interval '100 days', 'done', now() - interval '100 days'),
+    ('00000000-0000-4000-8000-00000000000a', now() - interval '2 days', 'pending', null);
+  perform private.prune_account_deletions();
+  if (select status from private.account_deletions
+      where user_id = '00000000-0000-4000-8000-0000000000f1') is distinct from 'done' then
+    raise exception 'a deleted account left pending was not kept as done';
+  end if;
+  if exists (select 1 from private.account_deletions
+      where user_id in ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000a')) then
+    raise exception 'cleanup kept a record past 90 days, or a failed deletion';
+  end if;
+end $$;
+
 rollback;
 
 \echo 'RLS behavior checks passed.'

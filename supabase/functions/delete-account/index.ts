@@ -63,13 +63,22 @@ Deno.serve(async (request) => {
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
   if (deleteError) {
-    // The record stays pending, so a restore never acts on it.
-    console.warn("account deletion failed", { stage: "delete" });
-    return reply(500, { reason: "failed" }, headers);
+    // A delete can fail after it has already happened, for example on a timeout. Ask again.
+    const { data: still, error: lookupError } = await admin.auth.admin.getUserById(user.id);
+    if (lookupError?.status !== 404 && (lookupError || still?.user)) {
+      // Still there: the record stays pending, so a restore never acts on it.
+      console.warn("account deletion failed", { stage: "delete" });
+      return reply(500, { reason: "failed" }, headers);
+    }
   }
 
-  const { error: finishError } = await admin.rpc("finish_account_deletion", { p_id: recordId });
-  if (finishError) console.warn("account deletion record not finished", { stage: "finish" });
+  // The account is gone. Mark the record done, trying again before giving up; a record left
+  // pending is marked done by the daily cleanup, because its account no longer exists.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { error: finishError } = await admin.rpc("finish_account_deletion", { p_id: recordId });
+    if (!finishError) break;
+    if (attempt === 3) console.warn("account deletion record not finished", { stage: "finish" });
+  }
   console.log("account deleted");
   return reply(200, { deleted: true }, headers);
 });

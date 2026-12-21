@@ -12,6 +12,9 @@ describe("account deletion rules", () => {
     ).toEqual(["https://sneaker-signal.vercel.app", "https://sneakersignal.app"]);
     expect(allowedOrigins(undefined, undefined)).toEqual([]);
     expect(allowedOrigins("https://a.example/path", "javascript:x")).toEqual([]);
+    expect(allowedOrigins("http://sneaker-signal.vercel.app", "http://127.0.0.1:5317")).toEqual([
+      "http://127.0.0.1:5317",
+    ]);
   });
 
   it("reads the sign-in time of this session from its token", () => {

@@ -5,7 +5,14 @@ export const MAX_SIGN_IN_AGE_SECONDS = 15 * 60;
 export function allowedOrigins(appUrl: string | undefined, extra: string | undefined) {
   return [appUrl, ...(extra ?? "").split(",")]
     .map((value) => value?.trim().replace(/\/$/, ""))
-    .filter((value): value is string => Boolean(value) && /^https?:\/\/[^/]+$/.test(value!));
+    .filter((value): value is string => Boolean(value) && isSiteOrigin(value!));
+}
+
+/** https only. Plain http is allowed just for this computer, for local testing. */
+function isSiteOrigin(value: string) {
+  return (
+    /^https:\/\/[^/]+$/.test(value) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(value)
+  );
 }
 
 export function corsHeaders(origin: string): Record<string, string> {
