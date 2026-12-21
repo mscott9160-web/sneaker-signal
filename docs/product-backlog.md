@@ -140,7 +140,7 @@
 
 ## Explicit Blockers
 
-1. **The hosted catalog has one published release.** It has one editor and all 18 migrations (2026-12-21). More real, verified releases are needed before launch.
+1. **The hosted catalog has one published release.** It has one editor and all 19 migrations (2026-12-21). More real, verified releases are needed before launch.
 2. **Only the 200 most recent past releases load.** Upcoming releases load separately, so old ones can no longer crowd them out (tested locally with 1,101 old releases on 2026-12-17). A saved release older than those 200 does not show under Saved. Load saved releases by ID before the catalog gets that large.
 3. Resolved 2026-12-17: the live site reads approved records. Labeled samples remain only as a fallback when data cannot load.
 4. Resolved 2026-12-19: saving and notification settings are tested against the database in CI (pull request 20).

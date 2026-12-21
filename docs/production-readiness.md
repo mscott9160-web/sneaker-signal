@@ -222,7 +222,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 
 ### Hosted Project Partly Validated
 
-**Status:** Mostly resolved on 2026-12-17. All 18 migrations are applied (the last on 2026-12-21), one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
+**Status:** Mostly resolved on 2026-12-17. All 19 migrations are applied (the last on 2026-12-21), one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
 
 The hosted project grants fewer default permissions than the local stack, so a local pass can hide a missing grant. New migrations must grant every permission they need explicitly. The three migrations passed the SQL tests locally with the hosted permissions copied in; the end-to-end API test has not been run that way.
 
@@ -233,7 +233,7 @@ Editors sign in by emailed link, so add the deployed `/editor` URL to the redire
 Run by an operator. Keep backups outside this public repository; they contain user emails and sign-in tokens.
 
 1. Back up before every hosted migration: `supabase db dump --remote` three times, with `--role-only`, with no extra flag, and with `--data-only --use-copy`, saved as `roles.sql`, `schema.sql`, and `data.sql`.
-2. Prove it: `bash scripts/restore-drill.sh /path/to/backup`. It replaces the local database, checks every restored row count, and then wipes the copy. The 2026-12-17 and 2026-12-21 hosted backups passed.
+2. Prove it: `bash scripts/restore-drill.sh /path/to/backup`. It replaces the local database, checks every restored row count, and then wipes the copy. The 2026-12-17 backup and both 2026-12-21 hosted backups passed.
 3. For a real recovery, restore into a new Supabase project in the order the script uses. A plain restore is not enough:
    - Backups leave out the `on_auth_user_created` trigger. Recreate it, or new users get no profile.
    - Skip sign-in sessions and tokens. Everyone signs in again.
