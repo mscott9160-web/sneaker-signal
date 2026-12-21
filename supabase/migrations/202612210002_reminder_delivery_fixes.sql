@@ -10,7 +10,8 @@ alter table public.notification_preferences
   add constraint notification_preferences_reminder_hours_check
   check (reminder_hours <@ array[24, 1] and cardinality(reminder_hours) <= 2);
 
--- A rescheduled release gets a new reminder: the planned send time is part of the key.
+-- A rescheduled release gets a new reminder: the planned send time is part of the key. A move of
+-- less than a day is a correction, such as an announced time, and does not send a second one.
 -- Postgres shortened the old constraint's name, so find it by its columns.
 do $$
 declare v_name text;
@@ -38,6 +39,15 @@ security definer
 set search_path = public
 as $$
 begin
+  if exists (
+    select 1 from public.release_reminder_deliveries d
+    where d.user_id = p_user_id and d.release_id = p_release_id
+      and d.reminder_hours = p_reminder_hours and d.status = 'sent'
+      and d.scheduled_for <> p_scheduled_for
+      and abs(extract(epoch from d.scheduled_for - p_scheduled_for)) < 24 * 60 * 60
+  ) then
+    return;
+  end if;
   return query
   insert into public.release_reminder_deliveries (user_id, release_id, reminder_hours, scheduled_for, status, claimed_at, lease_until, attempt_count)
   values (p_user_id, p_release_id, p_reminder_hours, p_scheduled_for, 'pending', now(), p_lease_until, 1)

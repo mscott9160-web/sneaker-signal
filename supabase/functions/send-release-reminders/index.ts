@@ -166,7 +166,11 @@ Deno.serve(async (request) => {
       .from("release_reminder_deliveries")
       .select("user_id, release_id, reminder_hours, scheduled_for")
       .eq("status", "pending")
-      .lte("next_attempt_at", now.toISOString())
+      // Also a send that stopped mid-way: no retry time, and its claim has run out.
+      .or(
+        `next_attempt_at.lte.${now.toISOString()},` +
+          `and(next_attempt_at.is.null,lease_until.lt.${now.toISOString()})`,
+      )
       .order("id")
       .range(from, to),
   );

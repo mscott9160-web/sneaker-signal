@@ -223,6 +223,12 @@ begin
   end if;
   select count(*) into claimed from public.claim_release_reminder_delivery(
     '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a1', 24,
+    now() + interval '30 minutes', now() + interval '10 minutes');
+  if claimed <> 0 then
+    raise exception 'a small time correction sent the reminder again';
+  end if;
+  select count(*) into claimed from public.claim_release_reminder_delivery(
+    '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a1', 24,
     now() + interval '2 days', now() + interval '10 minutes');
   if claimed <> 1 then
     raise exception 'a rescheduled release did not get a new reminder';
