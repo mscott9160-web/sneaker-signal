@@ -28,7 +28,7 @@
 - [x] Initial Supabase schema and follow-on catalog, access, notification, delivery, claim-lease, and retry migrations added.
 - [x] Catalog adapter maps live rows, nested products, retailers, sources, provenance, dates, prices, and nullable fields.
 - [x] Client-side release filtering, verified-status rules, timezone formatting, and HTTPS retailer URL validation covered by tests.
-- [ ] Reminder function includes method and shared-secret protection, dry-run mode, release eligibility checks, duplicate-claim protection, retry bounds, and dead-letter handling. (Unticked 2026-12-21: retries never ran, because the hourly run fell outside the send window. Fixed in pull request 25, not yet live.)
+- [ ] Reminder function includes method and shared-secret protection, dry-run mode, release eligibility checks, duplicate-claim protection, retry bounds, and dead-letter handling. (Unticked 2026-12-21: retries never ran, because the hourly run fell outside the send window. Fixed in pull request 25, live in dry run since 2026-12-21; the deployed function still runs the old code until it is redeployed.)
 - [x] Production scheduler SQL and a documented dry-run-to-live runbook added.
 
 ## Prioritized Epics and User Stories
@@ -140,7 +140,7 @@
 
 ## Explicit Blockers
 
-1. **The hosted catalog has one published release.** It has one editor and all 19 migrations (2026-12-21). More real, verified releases are needed before launch.
+1. **The hosted catalog has one published release.** It has one editor and all 20 migrations (2026-12-21). More real, verified releases are needed before launch.
 2. **Only the 200 most recent past releases load.** Upcoming releases load separately, so old ones can no longer crowd them out (tested locally with 1,101 old releases on 2026-12-17). A saved release older than those 200 does not show under Saved. Load saved releases by ID before the catalog gets that large.
 3. Resolved 2026-12-17: the live site reads approved records. Labeled samples remain only as a fallback when data cannot load.
 4. Resolved 2026-12-19: saving and notification settings are tested against the database in CI (pull request 20).
