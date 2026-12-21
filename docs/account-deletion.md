@@ -13,7 +13,7 @@ Today a visitor must email us, and the owner deletes the account by hand. This l
 5. If the server refuses: "Your account could not be deleted. Nothing was changed. Please try again." An "email us" link appears only when a contact address is set.
 6. If the answer is lost or unclear: "We could not confirm whether your account was deleted." **Check again** asks the server, because a stored sign-in can look valid after the account is gone.
 7. Editors see "This account manages releases, so it cannot be deleted here." If that check fails, the page offers a retry and not the delete button.
-8. If the person last signed in more than 15 minutes ago, the server refuses, and the page says: "For your safety, sign in again to delete your account." It then shows the sign-in form. This stops someone using a phone or laptop that was left signed in.
+8. If the session sending the request was signed in more than 15 minutes ago, the server refuses, and the page says: "For your safety, sign in again to delete your account." It then shows the sign-in form. This stops someone using a phone or laptop that was left signed in.
 
 ## What is deleted
 
@@ -32,9 +32,9 @@ A new Edge Function, `delete-account`:
 - Accepts only `POST`, and only from the site's own addresses. It also answers the browser's `OPTIONS` pre-check from those addresses, or the browser never sends the `POST`.
 - Reads the person's identity from their verified sign-in token with `auth.getUser()`. It never accepts a user ID from the request, so nobody can name someone else's account.
 - Refuses editors, so the release desk cannot lose its only editor by accident. The owner removes editors by hand. It asks the database with the person's own token (`is_editor()`), and refuses if that check fails or gives no answer.
-- Refuses unless the person signed in within the last 15 minutes, using the sign-in time that Supabase stores. The browser's claim is never trusted.
+- Refuses unless the session making the request signed in within the last 15 minutes. It uses that session's own sign-in time from the signed token (`amr`), not the account's latest sign-in, so a newer sign-in on a phone cannot unlock an old session on a forgotten laptop. The browser's claim is never trusted.
 - Deletes the account with Supabase's admin API. The service key stays in the function and never reaches the browser.
-- Writes the deletion record (account ID and date) before deleting, then logs only success or failure, with no email address or user ID.
+- Writes the deletion record as pending, deletes the account, then marks the record done. If the delete fails, the record stays pending and is never acted on, so "Nothing was changed" stays true. It logs only success or failure, with no email address or user ID.
 
 An old sign-in token can stay valid for a short time after deletion. It cannot save anything, because every personal table requires an existing account.
 
@@ -42,16 +42,18 @@ An old sign-in token can stay valid for a short time after deletion. It cannot s
 
 A backup made before someone deleted their account would bring that account back. So:
 
-- The deletion records live in a private table that visitors cannot read.
+- The deletion records live in a private table, `private.account_deletions` (account ID, date, pending or done). It has no link to `auth.users`, or deleting the account would delete its record too. Only the service role can add or change rows; visitors and signed-in people get no access, granted explicitly because the live project grants fewer defaults.
+- A record is deleted once every backup older than it has expired, about 90 days after the deletion.
 - A copy of that table is saved on its own with every backup, outside the backup files.
-- After any restore, the owner re-runs the deletion for every record newer than the backup, using the newest copy of the records, not the one inside the restored backup. `scripts/restore-drill.sh` will check this.
+- After any restore, the owner re-runs the deletion for every record newer than the backup, using the newest copy of the records, not the one inside the restored backup. Only records marked done are re-deleted. `scripts/restore-drill.sh` will check this.
 
 A database function that deletes directly from `auth.users` would avoid a new Edge Function. It was rejected because it puts a powerful function in the database and depends on tables that Supabase manages.
 
 ## Tests before release
 
 - A signed-in person can delete only their own account, and another person's data is unchanged.
-- A sign-in older than 15 minutes is refused, and so is a failed editor check.
+- A session signed in more than 15 minutes ago is refused, even if the same account signed in again elsewhere. A failed editor check is refused too.
+- A failed delete leaves its record pending, and a restore does not act on it.
 - The browser's `OPTIONS` pre-check works from the site and is refused from other addresses.
 - A deleted account in a restored backup is deleted again by the restore steps.
 - Signed-out, expired, and forged requests are refused, and so are editors.
@@ -63,7 +65,7 @@ A database function that deletes directly from `auth.users` would avoid a new Ed
 
 1. **Approve this design?**
 2. **How long do we keep backups?** Suggestion: never more than 90 days. Make and test a new one each month, so an old one can always be deleted on time.
-3. **Approve this privacy page text?** "You can delete your account from the settings page. This also deletes your saved releases and notification settings. Copies in our backups are deleted within 90 days."
+3. **Approve this privacy page text?** "You can delete your account from the settings page. This also deletes your saved releases and notification settings. Copies in our backups are deleted within 90 days. We keep a random account number and the deletion date, without your email, for those 90 days so a restored backup cannot bring your account back."
 
 ## Release order
 
