@@ -92,6 +92,10 @@ Dates must be stored as timezone-aware timestamps and displayed in the user's lo
 
 When sources disagree, the higher tier controls factual fields. If two sources in the same tier disagree, the record enters editorial review and is labeled tentative until resolved. Every published release must retain the supporting source and verification history.
 
+### Column Access
+
+Visitors can read only listed columns of `release_sources`, `sources`, and `articles` (migration `202612220002`). Editors' notes, internal source labels, and author account IDs stay private; the release desk loads notes through `editor_source_notes()`. A new column on these tables is hidden from visitors until a migration grants it. Check with `has_column_privilege('anon', 'public.<table>', '<column>', 'select')`.
+
 ### Data Quality Rules
 
 - Deduplicate by brand plus style code/SKU where available, then normalized product and colorway as a fallback.
