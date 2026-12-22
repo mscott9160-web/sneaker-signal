@@ -1,5 +1,6 @@
 // Pinned to the version the site uses, so a new release cannot change this function unseen.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.116.0";
+import { hasEmailConsent, reminderEmail } from "./email.ts";
 import { deliveryKey, fetchAll, fetchByIds } from "./paging.ts";
 import { formatReminderDate, isReminderDue, reminderScheduledFor } from "./reminder.ts";
 import {
@@ -135,13 +136,18 @@ Deno.serve(async (request) => {
   const { data: preferenceRows, error: preferenceError } = await fetchAll<{
     user_id: string;
     email_enabled: boolean;
+    email_consent_at: string | null;
+    unsubscribe_token: string | null;
     reminder_hours: number[] | null;
     timezone: string | null;
   }>((from, to) =>
     admin
       .from("notification_preferences")
-      .select("user_id, email_enabled, reminder_hours, timezone")
+      .select(
+        "user_id, email_enabled, email_consent_at, unsubscribe_token, reminder_hours, timezone",
+      )
       .eq("email_enabled", true)
+      .not("email_consent_at", "is", null)
       .order("user_id")
       .range(from, to),
   );
@@ -151,7 +157,9 @@ Deno.serve(async (request) => {
       500,
     );
   const preferencesByUser = new Map(
-    (preferenceRows ?? []).map((preference) => [preference.user_id, preference]),
+    (preferenceRows ?? [])
+      .filter(hasEmailConsent)
+      .map((preference) => [preference.user_id, preference]),
   );
 
   // A failed send waits for its retry time. The hourly run comes after the first send's
@@ -278,7 +286,14 @@ Deno.serve(async (request) => {
       }
       const releaseName = product?.name ?? "Saved sneaker release";
       const releaseDate = formatReminderDate(candidate) ?? release.release_at;
-      const preferencesUrl = `${appUrl}/settings/notifications`;
+      const message = reminderEmail({
+        releaseName,
+        releaseDate,
+        releaseId: row.release_id,
+        appUrl: appUrl!,
+        functionsUrl: supabaseUrl,
+        unsubscribeToken: preferences.unsubscribe_token!,
+      });
       let response: Response;
       try {
         response = await fetch("https://api.resend.com/emails", {
@@ -292,8 +307,9 @@ Deno.serve(async (request) => {
           body: JSON.stringify({
             from: fromEmail,
             to: [email],
-            subject: `${releaseName} releases soon`,
-            text: `${releaseName} releases ${releaseDate}. Manage notification preferences: ${preferencesUrl}`,
+            subject: message.subject,
+            text: message.text,
+            headers: message.headers,
           }),
         });
       } catch {

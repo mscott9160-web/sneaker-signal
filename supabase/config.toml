@@ -416,3 +416,7 @@ enabled = true
 # The function checks the sign-in itself, so the browser's OPTIONS pre-check can reach it.
 [functions.delete-account]
 verify_jwt = false
+
+# Mail apps call this without signing in; the token in the address is the proof.
+[functions.unsubscribe]
+verify_jwt = false

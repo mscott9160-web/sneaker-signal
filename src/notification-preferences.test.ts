@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { timezoneChoices, toggleReminder } from "./notification-preferences";
+import {
+  describeReminderTimes as describeTimes,
+  timezoneChoices,
+  toggleReminder,
+} from "./notification-preferences";
 
 describe("notification preferences", () => {
   it("adds and removes a reminder without duplicates, longest notice first", () => {
@@ -15,5 +19,14 @@ describe("notification preferences", () => {
       zone: "America/Puerto_Rico",
       label: "America/Puerto Rico",
     });
+  });
+});
+
+describe("reminder times in words", () => {
+  it("uses the person's own times", () => {
+    expect(describeTimes([24, 1])).toBe("24 hours and 1 hour before");
+    expect(describeTimes([1])).toBe("1 hour before");
+    expect(describeTimes([1, 24, 24])).toBe("24 hours and 1 hour before");
+    expect(describeTimes([])).toBeNull();
   });
 });

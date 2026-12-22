@@ -306,6 +306,75 @@ begin
   end if;
 end $$;
 
+-- 12. Email is opt-in: off by default, a yes is recorded by the database, and the unsubscribe
+--     link works without signing in.
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000c1', 'optin@example.test');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-0000000000c1';
+do $$
+declare v record;
+begin
+  -- A new account gets a row automatically. Then the browser tries to forge the evidence columns.
+  select * into v from public.notification_preferences where user_id = '00000000-0000-4000-8000-0000000000c1';
+  if v.email_enabled or v.digest_enabled or v.email_consent_at is not null then
+    raise exception 'a new account has email on, or a yes it never gave';
+  end if;
+  update public.notification_preferences
+  set email_consent_at = now() - interval '1 year', unsubscribe_token = '00000000-0000-4000-8000-000000000123'
+  where user_id = '00000000-0000-4000-8000-0000000000c1';
+  select * into v from public.notification_preferences where user_id = '00000000-0000-4000-8000-0000000000c1';
+  if v.email_consent_at is not null or v.unsubscribe_token = '00000000-0000-4000-8000-000000000123' then
+    raise exception 'a visitor set their own consent time or unsubscribe token';
+  end if;
+  update public.notification_preferences set email_enabled = true
+  where user_id = '00000000-0000-4000-8000-0000000000c1';
+  select * into v from public.notification_preferences where user_id = '00000000-0000-4000-8000-0000000000c1';
+  if v.email_consent_at is null or v.email_consent_at < now() - interval '1 minute' then
+    raise exception 'saying yes did not record the consent time';
+  end if;
+end $$;
+reset role;
+create temporary table optin_token on commit drop as
+  select unsubscribe_token from public.notification_preferences
+  where user_id = '00000000-0000-4000-8000-0000000000c1';
+grant select on optin_token to anon, authenticated;
+set local role anon;
+do $$
+begin
+  if public.unsubscribe_by_token(gen_random_uuid()) then
+    raise exception 'an unknown unsubscribe link reported success';
+  end if;
+  if not public.unsubscribe_by_token((select unsubscribe_token from optin_token)) then
+    raise exception 'a real unsubscribe link did not work without signing in';
+  end if;
+end $$;
+reset role;
+do $$
+declare v record;
+begin
+  select * into v from public.notification_preferences where user_id = '00000000-0000-4000-8000-0000000000c1';
+  if v.email_enabled or v.unsubscribed_at is null then
+    raise exception 'unsubscribing did not turn email off and record when';
+  end if;
+end $$;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-0000000000c1';
+update public.notification_preferences set email_enabled = true
+where user_id = '00000000-0000-4000-8000-0000000000c1';
+reset role;
+do $$
+begin
+  if (select unsubscribed_at from public.notification_preferences
+      where user_id = '00000000-0000-4000-8000-0000000000c1') is not null then
+    raise exception 'turning email back on kept the old unsubscribe marker';
+  end if;
+  if (select unsubscribe_token from public.notification_preferences
+      where user_id = '00000000-0000-4000-8000-0000000000c1') = (select unsubscribe_token from optin_token) then
+    raise exception 'a new yes kept the old unsubscribe link, so an old email could undo it';
+  end if;
+end $$;
+
 rollback;
 
 \echo 'RLS behavior checks passed.'

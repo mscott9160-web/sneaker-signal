@@ -4,6 +4,7 @@
   "rewrites": [
     { "source": "/editor", "destination": "/index.html" },
     { "source": "/settings/notifications", "destination": "/index.html" },
+    { "source": "/unsubscribe", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/index.html" },
     { "source": "/terms", "destination": "/index.html" }
   ],

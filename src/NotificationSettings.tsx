@@ -19,6 +19,7 @@ import {
   supabase,
   upsertNotificationPreferences,
 } from "./supabase-client";
+import { remindersLive } from "./reminders-live";
 import { useAccount } from "./useAccount";
 import { Wordmark } from "./Wordmark";
 
@@ -189,7 +190,11 @@ export function NotificationSettings() {
         {ending === "sign_in_again" && !user && (
           <p role="alert">{deletionMessages.sign_in_again}</p>
         )}
-        <p>We are not sending reminder emails yet. Your choices are saved for when they start.</p>
+        <p>
+          {remindersLive
+            ? "Reminder emails go only to people who turn them on. You can stop them anytime."
+            : "We are not sending reminder emails yet. Your choices are saved for when they start."}
+        </p>
         {user && (
           <>
             <p>
