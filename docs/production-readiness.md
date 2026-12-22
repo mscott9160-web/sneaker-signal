@@ -242,7 +242,7 @@ The delivery table uses a unique key, database claim function, lease timestamps,
 
 ### Hosted Project Partly Validated
 
-**Status:** Mostly resolved on 2026-12-17. All 20 migrations are applied (the last on 2026-12-21), one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
+**Status:** Mostly resolved on 2026-12-17. All 23 migrations are applied (the last on 2026-12-22), one editor is assigned, the site is deployed, and it shows its first published release as live. Signed-out visitors can read published releases only and are refused on private tables. The anonymous and signed-in roles cannot write to catalog tables, and anonymous visitors cannot run the editor functions. A hosted backup was restored locally. Still open: the full SQL test files have not been run against the hosted project.
 
 The hosted project grants fewer default permissions than the local stack, so a local pass can hide a missing grant. New migrations must grant every permission they need explicitly. The three migrations passed the SQL tests locally with the hosted permissions copied in; the end-to-end API test has not been run that way.
 

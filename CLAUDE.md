@@ -145,7 +145,8 @@ As of 2026-12-17:
   was published there on 2026-12-17.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
   brand links must be on the brand's own site. Deployed 2026-12-17.
-- All 20 migrations are applied to the hosted project (the last on 2026-12-21). It has one editor.
+- All 23 migrations are applied to the hosted project (the last on 2026-12-22). `delete-account` and `unsubscribe` are deployed. Email is opt-in. It has one editor.
+- Visitors cannot read `release_sources.editor_notes`, `sources.raw_reference` or `articles.author_id`: grants are per column. Editors read notes through `editor_source_notes()`. Name the columns in any new grant on these tables.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
