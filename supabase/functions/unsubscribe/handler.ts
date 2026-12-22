@@ -27,5 +27,5 @@ export async function handleUnsubscribe(request: Request, unsubscribe: Unsubscri
     return plain("Unsubscribe is not available right now. Please try again.", 503);
   }
   // The same answer for unknown tokens, so this never reveals which ones exist.
-  return plain("You are unsubscribed from Sneaker Signal emails.", 200);
+  return plain("You will no longer get Sneaker Signal reminder emails.", 200);
 }

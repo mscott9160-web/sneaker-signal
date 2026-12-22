@@ -289,6 +289,7 @@ Deno.serve(async (request) => {
       const message = reminderEmail({
         releaseName,
         releaseDate,
+        releaseId: row.release_id,
         appUrl: appUrl!,
         functionsUrl: supabaseUrl,
         unsubscribeToken: preferences.unsubscribe_token!,

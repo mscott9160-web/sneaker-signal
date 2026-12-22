@@ -369,6 +369,10 @@ begin
       where user_id = '00000000-0000-4000-8000-0000000000c1') is not null then
     raise exception 'turning email back on kept the old unsubscribe marker';
   end if;
+  if (select unsubscribe_token from public.notification_preferences
+      where user_id = '00000000-0000-4000-8000-0000000000c1') = (select unsubscribe_token from optin_token) then
+    raise exception 'a new yes kept the old unsubscribe link, so an old email could undo it';
+  end if;
 end $$;
 
 rollback;

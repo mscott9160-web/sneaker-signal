@@ -184,6 +184,13 @@ Reminders require a saved release with `editorial_status = 'published'`, `status
 
 Email is opt-in (owner decision, 2026-12-22, migration `202612220001`). New accounts start with every email off, and the database records when someone says yes. Every reminder has a `/settings/notifications` link, a `/unsubscribe?token=` link that asks before changing anything, and `List-Unsubscribe` plus `List-Unsubscribe-Post` headers. Those headers point to the `unsubscribe` function, which mail apps call with one click. That function accepts only POST, so a link scanner opening it changes nothing.
 
+Limits to know:
+
+- Consent covers reminder emails only. The weekly digest and restock alerts send nothing yet; give each its own recorded yes before they do.
+- The database protects the consent time from browsers only. Admin scripts and the service role can still set it, so never set `email_consent_at` without a real choice behind it.
+- Ticking "Release reminders" in Settings records a yes today, under the note that reminders have not started. That person gets reminders once they go live.
+- Each yes gets a new unsubscribe link, so an old email cannot undo it.
+
 Before turning reminders on:
 
 1. Deploy `unsubscribe` with `--no-verify-jwt`, and redeploy `send-release-reminders`.

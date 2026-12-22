@@ -246,7 +246,8 @@ function App() {
                 key={release.id}
                 release={release}
                 saved={saved.includes(release.id)}
-                notice={noticeFor(release.id)}
+                // While its details are open, the message shows there, not twice.
+                notice={selectedRelease?.id === release.id ? undefined : noticeFor(release.id)}
                 onSignIn={goToSignIn}
                 onToggleSaved={() => void toggle(release)}
                 onOpen={(trigger) => {

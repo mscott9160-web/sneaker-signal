@@ -42,6 +42,8 @@ begin
   if new.email_enabled and (tg_op = 'INSERT' or not old.email_enabled) then
     new.email_consent_at := now();
     new.unsubscribed_at := null;
+    -- A new yes gets a new link, so an old email (forwarded, or in a log) cannot undo it.
+    new.unsubscribe_token := gen_random_uuid();
   end if;
   return new;
 end;

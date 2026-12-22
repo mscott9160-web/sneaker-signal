@@ -10,7 +10,11 @@ export function SaveNoticeMessage({
 }) {
   if (!notice) return null;
   return (
-    <div className="save-notice" role="alert">
+    // A question or a confirmation is announced politely; only problems interrupt.
+    <div
+      className="save-notice"
+      role={notice.emailQuestion || notice.settingsLink ? "status" : "alert"}
+    >
       <span>{notice.text}</span>
       {notice.needsSignIn && <button onClick={onSignIn}>Go to sign-in</button>}
       {notice.emailQuestion && (

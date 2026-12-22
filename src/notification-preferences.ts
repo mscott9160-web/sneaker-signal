@@ -33,6 +33,19 @@ export function timezoneChoices(current: string) {
     : [...usTimezones, { zone: current, label: current.replace(/_/g, " ") }];
 }
 
+/** "24 hours and 1 hour before", from the person's own times. Null when none are chosen. */
+export function describeReminderTimes(hours: number[]) {
+  const labels = [...new Set(hours)]
+    .filter((hour) => reminderChoices.some((choice) => choice.hours === hour))
+    .toSorted((a, b) => b - a)
+    .map((hour) => (hour === 1 ? "1 hour" : `${hour} hours`));
+  return labels.length ? `${labels.join(" and ")} before` : null;
+}
+
+/** Where people who answered "No thanks" are remembered, on this device. */
+export const emailQuestionDeclinedKey = (userId: string) =>
+  `sneaker-signal:email-question-declined:${userId}`;
+
 export function toggleReminder(hours: number[], choice: number, on: boolean) {
   const others = hours.filter((hour) => hour !== choice);
   return (on ? [...others, choice] : others).toSorted((a, b) => b - a);

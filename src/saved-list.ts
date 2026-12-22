@@ -15,6 +15,7 @@ export function createSavedList(send: Send, onChange: (ids: string[]) => void) {
     onChange([...new Set([...loaded, ...answered.keys(), ...wanted.keys()])].filter(isSaved));
 
   return {
+    isSaved,
     load(ids: string[]) {
       loaded = ids;
       changed();

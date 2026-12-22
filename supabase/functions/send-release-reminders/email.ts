@@ -2,6 +2,7 @@
 export function reminderEmail(input: {
   releaseName: string;
   releaseDate: string;
+  releaseId: string;
   appUrl: string;
   functionsUrl: string;
   unsubscribeToken: string;
@@ -9,15 +10,17 @@ export function reminderEmail(input: {
   const token = encodeURIComponent(input.unsubscribeToken);
   const settingsUrl = `${input.appUrl}/settings/notifications`;
   const pageUrl = `${input.appUrl}/unsubscribe?token=${token}`;
+  const releaseUrl = `${input.appUrl}/?release=${encodeURIComponent(input.releaseId)}`;
   const oneClickUrl = `${input.functionsUrl}/functions/v1/unsubscribe?token=${token}`;
   return {
     subject: `${input.releaseName} releases soon`,
     text: [
       `${input.releaseName} releases ${input.releaseDate}.`,
+      `Check the latest details before it drops: ${releaseUrl}`,
       "",
       "You get this because you asked for reminders about releases you save.",
       `Change your reminders: ${settingsUrl}`,
-      `Unsubscribe from all emails: ${pageUrl}`,
+      `Stop all reminder emails: ${pageUrl}`,
     ].join("\n"),
     headers: {
       "List-Unsubscribe": `<${oneClickUrl}>`,

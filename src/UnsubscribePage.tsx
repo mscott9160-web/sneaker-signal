@@ -55,7 +55,8 @@ export function UnsubscribePage() {
         ) : (
           <>
             <p>
-              Stop all reminder emails from Sneaker Signal? You can turn them back on in Settings.
+              Stop all reminder emails from Sneaker Signal? Sign-in links still arrive when you ask
+              for one. You can turn reminders back on in Settings.
             </p>
             {result === "failed" && (
               <p ref={outcome} tabIndex={-1} role="alert">
@@ -63,7 +64,7 @@ export function UnsubscribePage() {
               </p>
             )}
             <button type="button" className="unsubscribe-button" onClick={() => void confirm()}>
-              {result === "working" ? "Unsubscribing..." : "Unsubscribe from all emails"}
+              {result === "working" ? "Unsubscribing..." : "Stop all reminder emails"}
             </button>
           </>
         )}

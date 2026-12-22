@@ -5,6 +5,7 @@ describe("reminder email", () => {
   const email = reminderEmail({
     releaseName: "Air Max 1",
     releaseDate: "on Saturday, January 9, 2027 at 10:00 AM EST",
+    releaseId: "00000000-0000-4000-8000-0000000000a1",
     appUrl: "https://sneaker-signal.vercel.app",
     functionsUrl: "https://example.supabase.co",
     unsubscribeToken: "6b268f63-a779-4d73-8b83-cc573b30beb9",
@@ -19,6 +20,9 @@ describe("reminder email", () => {
       "https://sneaker-signal.vercel.app/unsubscribe?token=6b268f63-a779-4d73-8b83-cc573b30beb9",
     );
     expect(email.text).toContain("you asked for reminders");
+    expect(email.text).toContain(
+      "https://sneaker-signal.vercel.app/?release=00000000-0000-4000-8000-0000000000a1",
+    );
   });
 
   it("sends only with a recorded yes and a token", () => {

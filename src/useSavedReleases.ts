@@ -1,6 +1,12 @@
 import type { User } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import {
+  defaultPreferences,
+  describeReminderTimes,
+  emailQuestionDeclinedKey,
+} from "./notification-preferences";
 import type { Release } from "./release-data";
+import { remindersLive } from "./reminders-live";
 import { createSavedList } from "./saved-list";
 import {
   getNotificationPreferences,
@@ -10,12 +16,6 @@ import {
   supabase,
   upsertNotificationPreferences,
 } from "./supabase-client";
-
-/**
- * Set to "true" only once reminder emails really send. Until then the site never offers them,
- * because the privacy page says they have not started.
- */
-const remindersLive = import.meta.env.VITE_REMINDERS_LIVE === "true";
 
 /** A message about saving one release. It is shown beside that release. */
 export type SaveNotice = {
@@ -35,6 +35,7 @@ export function useSavedReleases(user: User | null, live: boolean) {
   const list = useRef<ReturnType<typeof createSavedList> | null>(null);
   // Whether reminder emails are on. Null until known: the question is asked only when it is off.
   const emailOn = useRef<boolean | null>(null);
+  const reminderHours = useRef<number[]>(defaultPreferences.reminder_hours);
   const askedThisVisit = useRef(false);
   const userId = user?.id;
 
@@ -51,7 +52,9 @@ export function useSavedReleases(user: User | null, live: boolean) {
     list.current = current;
     emailOn.current = null;
     void getNotificationPreferences().then(({ preferences, error }) => {
-      if (active && !error) emailOn.current = Boolean(preferences?.email_enabled);
+      if (!active || error) return;
+      emailOn.current = Boolean(preferences?.email_enabled);
+      reminderHours.current = preferences?.reminder_hours ?? defaultPreferences.reminder_hours;
     });
     void listSavedReleases(userId).then(({ savedReleases, error }) => {
       if (!active) return;
@@ -74,30 +77,55 @@ export function useSavedReleases(user: User | null, live: boolean) {
 
     const current = list.current;
     setNotice(null);
-    const saving = !saved.includes(id);
     const failed = await current.toggle(id);
     if (list.current !== current) return;
     if (failed)
       return tell(
         `This could not be ${failed === "save" ? "saved" : "removed"}. Please try again.`,
       );
-    if (remindersLive && saving && emailOn.current === false && !askedThisVisit.current) {
-      askedThisVisit.current = true;
-      setNotice({
-        releaseId: id,
-        text: "Saved. Want an email 24 hours and 1 hour before it drops? You can stop anytime.",
-        needsSignIn: false,
-        emailQuestion: {
-          yes: () => void turnOnEmail(id),
-          no: () => setNotice(null),
+    // The list itself knows whether this tap saved or removed, even while it is still loading.
+    if (!current.isSaved(id) || !shouldAskAboutEmail()) return;
+    askedThisVisit.current = true;
+    const times = describeReminderTimes(reminderHours.current) ?? "24 hours and 1 hour before";
+    setNotice({
+      releaseId: id,
+      text: `Saved. Want an email ${times} releases you save? You can stop anytime.`,
+      needsSignIn: false,
+      emailQuestion: {
+        yes: () => void turnOnEmail(id),
+        no: () => {
+          rememberNo();
+          setNotice(null);
         },
-      });
+      },
+    });
+  };
+
+  const declinedKey = userId ? emailQuestionDeclinedKey(userId) : null;
+  const shouldAskAboutEmail = () => {
+    if (!remindersLive || emailOn.current !== false || askedThisVisit.current) return false;
+    try {
+      return !declinedKey || localStorage.getItem(declinedKey) === null;
+    } catch {
+      return true;
+    }
+  };
+  const rememberNo = () => {
+    try {
+      if (declinedKey) localStorage.setItem(declinedKey, new Date().toISOString());
+    } catch {
+      // Storage can be blocked. Then the question comes back on the next visit, at most once.
     }
   };
 
   const turnOnEmail = async (releaseId: string) => {
     setNotice({ releaseId, text: "Turning on reminders...", needsSignIn: false });
-    const { error } = await upsertNotificationPreferences({ email_enabled: true });
+    // A yes with no times chosen would send nothing, so it brings back both times.
+    const hours = describeReminderTimes(reminderHours.current) ? reminderHours.current : [24, 1];
+    const { error } = await upsertNotificationPreferences({
+      email_enabled: true,
+      reminder_hours: hours,
+    });
     if (error)
       return setNotice({
         releaseId,
