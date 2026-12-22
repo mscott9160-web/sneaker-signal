@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withNotes } from "./editor-api";
+import { dropRepeats, withNotes } from "./editor-api";
 import type { EditorRelease } from "./editor-model";
 
 const release = (id: string, sourceIds: string[]) =>
@@ -28,5 +28,12 @@ describe("private source notes", () => {
       "Checked the brand page",
     ]);
     expect(b.release_sources[0].editor_notes).toBe("Retailer time differs");
+  });
+});
+
+describe("releases loaded in pages", () => {
+  it("keeps one copy of a release that moved between pages", () => {
+    const rows = dropRepeats([release("r1", []), release("r2", []), release("r1", [])]);
+    expect(rows.map((row) => row.id)).toEqual(["r1", "r2"]);
   });
 });

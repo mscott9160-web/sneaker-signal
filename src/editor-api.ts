@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ReleaseDraft } from "./draft-import";
 import type { EditorRelease } from "./editor-model";
+import { loadAllPages, type Page } from "./load-pages";
 import { supabase } from "./supabase-client";
 
 export type Option = { id: string; name: string; slug: string };
@@ -41,35 +42,52 @@ export function withNotes(releases: EditorRelease[], notes: SourceNote[]): Edito
   }));
 }
 
+const releaseColumns =
+  "id, release_at, launch_time_known, release_timezone, retail_price, launch_type, status, " +
+  "editorial_status, " +
+  "products(name, colorway, style_code, image_url, brands(name, slug)), " +
+  "retailer_launches(retailer_id, launch_url), release_sources(source_id, field_coverage, " +
+  "verification_status, sources(publisher, url, reliability_tier))";
+
+/** One page of releases, newest change first, with the private notes editors may read. */
+async function loadReleasePage(
+  db: SupabaseClient,
+  from: number,
+  to: number,
+): Promise<Page<EditorRelease>> {
+  const page = await db
+    .from("releases")
+    .select(releaseColumns)
+    .order("updated_at", { ascending: false })
+    .order("id")
+    .range(from, to);
+  if (page.error) return { data: null, error: page.error.message };
+  const rows = (page.data ?? []) as unknown as EditorRelease[];
+  if (rows.length === 0) return { data: [], error: null };
+  // Notes are private, so visitors cannot read them from the table. Editors get them here.
+  const notes = await db.rpc("editor_source_notes", {
+    p_release_ids: rows.map((release) => release.id),
+  });
+  if (notes.error) return { data: null, error: notes.error.message };
+  return { data: withNotes(rows, (notes.data ?? []) as SourceNote[]), error: null };
+}
+
+export const releasePageSize = 200;
+
 export async function loadEditorData(): Promise<Result<EditorData>> {
   if (!client) return { data: null, error: "Supabase is not configured." };
+  const db = client;
   try {
     const [releases, brands, retailers] = await Promise.all([
-      client
-        .from("releases")
-        .select(
-          "id, release_at, launch_time_known, release_timezone, retail_price, launch_type, status, " +
-            "editorial_status, " +
-            "products(name, colorway, style_code, image_url, brands(name, slug)), " +
-            "retailer_launches(retailer_id, launch_url), release_sources(source_id, field_coverage, " +
-            "verification_status, sources(publisher, url, reliability_tier))",
-        )
-        .order("updated_at", { ascending: false })
-        .limit(200),
-      client.from("brands").select("id, name, slug").eq("supported", true).order("name"),
-      client.from("retailers").select("id, name").order("name"),
+      loadAllPages((from, to) => loadReleasePage(db, from, to), releasePageSize),
+      db.from("brands").select("id, name, slug").eq("supported", true).order("name"),
+      db.from("retailers").select("id, name").order("name"),
     ]);
-    const error = releases.error ?? brands.error ?? retailers.error;
-    if (error) return { data: null, error: error.message };
-    const rows = releases.data as unknown as EditorRelease[];
-    // Notes are private, so visitors cannot read them from the table. Editors get them here.
-    const notes = await client.rpc("editor_source_notes", {
-      p_release_ids: rows.map((release) => release.id),
-    });
-    if (notes.error) return { data: null, error: notes.error.message };
+    const error = releases.error ?? brands.error?.message ?? retailers.error?.message;
+    if (error) return { data: null, error };
     return {
       data: {
-        releases: withNotes(rows, (notes.data ?? []) as SourceNote[]),
+        releases: dropRepeats(releases.data ?? []),
         brands: brands.data as Option[],
         retailers: retailers.data as EditorData["retailers"],
       },
@@ -78,6 +96,12 @@ export async function loadEditorData(): Promise<Result<EditorData>> {
   } catch {
     return { data: null, error: "The server could not be reached. Try again." };
   }
+}
+
+/** A release edited while pages load can move to a later page. Keep only its first copy. */
+export function dropRepeats(releases: EditorRelease[]): EditorRelease[] {
+  const seen = new Set<string>();
+  return releases.filter((release) => !seen.has(release.id) && seen.add(release.id));
 }
 
 export const saveRelease = (
