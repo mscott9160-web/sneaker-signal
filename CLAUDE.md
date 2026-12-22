@@ -145,7 +145,7 @@ As of 2026-12-17:
   was published there on 2026-12-17.
 - Editors can import a research file as unverified drafts. The agent has no database access, and
   brand links must be on the brand's own site. Deployed 2026-12-17.
-- All 20 migrations are applied to the hosted project (the last on 2026-12-21). It has one editor.
+- All 21 migrations are applied to the hosted project (the last on 2026-12-22). `delete-account` is deployed. It has one editor.
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
