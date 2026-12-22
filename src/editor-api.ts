@@ -27,6 +27,20 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<Re
 
 export const checkIsEditor = () => call<boolean>("is_editor");
 
+type SourceNote = { release_id: string; source_id: string; editor_notes: string | null };
+
+/** Puts each private note back on its source. A source without a note gets null. */
+export function withNotes(releases: EditorRelease[], notes: SourceNote[]): EditorRelease[] {
+  const byKey = new Map(notes.map((note) => [`${note.release_id}/${note.source_id}`, note]));
+  return releases.map((release) => ({
+    ...release,
+    release_sources: (release.release_sources ?? []).map((link) => ({
+      ...link,
+      editor_notes: byKey.get(`${release.id}/${link.source_id}`)?.editor_notes ?? null,
+    })),
+  }));
+}
+
 export async function loadEditorData(): Promise<Result<EditorData>> {
   if (!client) return { data: null, error: "Supabase is not configured." };
   try {
@@ -38,7 +52,7 @@ export async function loadEditorData(): Promise<Result<EditorData>> {
             "editorial_status, " +
             "products(name, colorway, style_code, image_url, brands(name, slug)), " +
             "retailer_launches(retailer_id, launch_url), release_sources(source_id, field_coverage, " +
-            "verification_status, editor_notes, sources(publisher, url, reliability_tier))",
+            "verification_status, sources(publisher, url, reliability_tier))",
         )
         .order("updated_at", { ascending: false })
         .limit(200),
@@ -47,9 +61,15 @@ export async function loadEditorData(): Promise<Result<EditorData>> {
     ]);
     const error = releases.error ?? brands.error ?? retailers.error;
     if (error) return { data: null, error: error.message };
+    const rows = releases.data as unknown as EditorRelease[];
+    // Notes are private, so visitors cannot read them from the table. Editors get them here.
+    const notes = await client.rpc("editor_source_notes", {
+      p_release_ids: rows.map((release) => release.id),
+    });
+    if (notes.error) return { data: null, error: notes.error.message };
     return {
       data: {
-        releases: releases.data as unknown as EditorRelease[],
+        releases: withNotes(rows, (notes.data ?? []) as SourceNote[]),
         brands: brands.data as Option[],
         retailers: retailers.data as EditorData["retailers"],
       },

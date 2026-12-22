@@ -375,6 +375,66 @@ begin
   end if;
 end $$;
 
+-- 13. Editors' private notes, internal labels, and author IDs are never readable by visitors.
+reset role;
+insert into public.sources (id, source_type, publisher, url, reliability_tier, raw_reference)
+values ('00000000-0000-4000-8000-0000000000b7', 'brand', 'Notes Test Brand', 'https://example.com/notes', 1, 'internal-label');
+insert into public.release_sources (release_id, source_id, field_coverage, verification_status, editor_notes)
+values ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b7', '{product}', 'verified', 'Private: called the store');
+set local role anon;
+set local request.jwt.claim.sub = '';
+do $$
+begin
+  if not exists (select 1 from public.release_sources where source_id = '00000000-0000-4000-8000-0000000000b7') then
+    raise exception 'visitors can no longer see a verified source on a published release';
+  end if;
+  begin
+    perform editor_notes from public.release_sources limit 1;
+    raise exception 'visitors can read editors'' private notes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform raw_reference from public.sources limit 1;
+    raise exception 'visitors can read internal source labels';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform author_id from public.articles limit 1;
+    raise exception 'visitors can read article author account IDs';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.editor_source_notes(array['00000000-0000-4000-8000-0000000000a1'::uuid]);
+    raise exception 'visitors can call the editor notes function';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000a';
+do $$
+begin
+  begin
+    perform editor_notes from public.release_sources limit 1;
+    raise exception 'signed-in visitors can read editors'' private notes';
+  exception when insufficient_privilege then null;
+  end;
+  if exists (select 1 from public.editor_source_notes(array['00000000-0000-4000-8000-0000000000a1'::uuid])) then
+    raise exception 'a signed-in visitor got editor notes from the function';
+  end if;
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000e';
+do $$
+begin
+  if (select editor_notes from public.editor_source_notes(array['00000000-0000-4000-8000-0000000000a1'::uuid])
+      where source_id = '00000000-0000-4000-8000-0000000000b7') is distinct from 'Private: called the store' then
+    raise exception 'an editor cannot load their notes';
+  end if;
+end $$;
+reset role;
+
 rollback;
 
 \echo 'RLS behavior checks passed.'
