@@ -23,6 +23,10 @@ How to run Sneaker Signal day to day. No coding needed. If something is broken, 
 Your editor account and an ordinary visitor account are separate. If the release desk says "this
 account is not an editor", sign out and use the editor email.
 
+Visitors delete their own account under **Settings**. It asks them to type DELETE, and to sign in
+again if their sign-in is more than 15 minutes old. Editor accounts cannot be deleted there: ask
+Claude to remove an editor.
+
 ## Weekly routine
 
 | When | Do this |

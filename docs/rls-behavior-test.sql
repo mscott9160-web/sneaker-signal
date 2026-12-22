@@ -247,6 +247,65 @@ begin
   end;
 end $$;
 
+-- 10. Deletion records: only the delete-account function's service role can write them.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-4000-8000-00000000000a';
+do $$
+begin
+  begin
+    perform public.start_account_deletion('00000000-0000-4000-8000-00000000000a');
+    raise exception 'a signed-in user recorded an account deletion';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform count(*) from private.account_deletions;
+    raise exception 'a signed-in user read the deletion records';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role anon;
+do $$
+begin
+  perform public.finish_account_deletion(gen_random_uuid());
+  raise exception 'a visitor finished an account deletion';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+set local role service_role;
+do $$
+declare v_id uuid;
+begin
+  v_id := public.start_account_deletion('00000000-0000-4000-8000-0000000000ff');
+  perform public.finish_account_deletion(v_id);
+end $$;
+reset role;
+do $$
+begin
+  if (select status from private.account_deletions
+      where user_id = '00000000-0000-4000-8000-0000000000ff') <> 'done' then
+    raise exception 'a finished deletion is not marked done';
+  end if;
+end $$;
+
+-- 11. Cleanup keeps a finished deletion even if it was never marked done, and honours 90 days.
+do $$
+begin
+  insert into private.account_deletions (user_id, requested_at, status, done_at) values
+    ('00000000-0000-4000-8000-0000000000f1', now() - interval '2 hours', 'pending', null),
+    ('00000000-0000-4000-8000-0000000000f2', now() - interval '100 days', 'done', now() - interval '100 days'),
+    ('00000000-0000-4000-8000-00000000000a', now() - interval '2 days', 'pending', null);
+  perform private.prune_account_deletions();
+  if (select status from private.account_deletions
+      where user_id = '00000000-0000-4000-8000-0000000000f1') is distinct from 'done' then
+    raise exception 'a deleted account left pending was not kept as done';
+  end if;
+  if exists (select 1 from private.account_deletions
+      where user_id in ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000a')) then
+    raise exception 'cleanup kept a record past 90 days, or a failed deletion';
+  end if;
+end $$;
+
 rollback;
 
 \echo 'RLS behavior checks passed.'

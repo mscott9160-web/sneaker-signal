@@ -60,6 +60,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
   `src/sign-in-link.ts`: explains a failed sign-in link.
 - `src/NotificationSettings.tsx`: `/settings/notifications`, which reminder emails link to. Defaults
   and checks are in `src/notification-preferences.ts`.
+- `src/DeleteAccount.tsx`, `src/account-deletion.ts`: visitors delete their own account on that page,
+  through `supabase/functions/delete-account/` (rules in `policy.ts`). Design: `docs/account-deletion.md`.
 - `public/`: icons, share image, web app manifest, `robots.txt`, and the 404 page.
 - `src/Editor.tsx` (access and list), `src/EditorRelease.tsx` (publishing steps), `src/editor-api.ts`
   (database calls), `src/editor-model.ts` (pure logic).
@@ -140,7 +142,7 @@ As of 2026-12-17:
 - The hosted project grants fewer default permissions than local. Grant explicitly in every migration.
 - The public site is checked from 320px to 1280px. Keep text at 12px or larger, use `--coral-ink` for
   small coral text, and keep buttons at least 44px tall.
-- The owner approved `/privacy` and `/terms` on 2026-12-15, the brand disclaimer on 2026-12-17, and removing Google Fonts from `/privacy` on 2026-12-19. Get approval again and update them before any change to
+- The owner approved `/privacy` and `/terms` on 2026-12-15, the brand disclaimer on 2026-12-17, and removing Google Fonts from `/privacy` on 2026-12-19, and the account deletion text with its 90-day backup limit on 2026-12-21. Get approval again and update them before any change to
   data use, email, affiliate links, or providers. `VITE_CONTACT_EMAIL` must be set before launch.
 - `vercel.json` allows only the hosted Supabase project and listed page paths. Update it when either
   changes. The site is live at https://sneaker-signal.vercel.app, and every merge to `main` deploys it.

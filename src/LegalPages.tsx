@@ -8,7 +8,7 @@ import { Wordmark } from "./Wordmark";
 // The owner approved this text on 2026-12-19. It has not had a legal review. It describes what the
 // site does today. Update it, and the date, before turning on reminder emails, affiliate links,
 // payments, analytics, or a new service provider.
-const lastUpdated = "December 19, 2026";
+const lastUpdated = "December 21, 2026";
 
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
@@ -83,8 +83,12 @@ export function PrivacyPage() {
       <p>
         We keep your account data while your account exists. You can remove saved releases at any
         time.
-        {contactEmail &&
-          " To have your account deleted, email us from the address you sign in with. Deleting it also deletes your saved releases and notification settings."}
+      </p>
+      <p>
+        You can delete your account from the <a href={routePaths.notifications}>settings page</a>.
+        This also deletes your saved releases and notification settings. Copies in our backups are
+        deleted within 90 days. We keep a note that an account was deleted, with a random ID and the
+        date but not your email, for 90 days. This stops a restored backup from bringing it back.
       </p>
     </LegalPage>
   );

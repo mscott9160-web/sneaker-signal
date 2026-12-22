@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import "./LegalPages.css";
 import { AccountSignIn } from "./AccountSignIn";
+import { DeleteAccount } from "./DeleteAccount";
+import { deletionMessages } from "./account-deletion";
 import { SiteFooter } from "./SiteFooter";
 import {
   defaultPreferences,
@@ -134,15 +136,45 @@ function PreferencesForm() {
 /** Reminder emails link here, so this path must keep working: /settings/notifications. */
 export function NotificationSettings() {
   const { user, checking, error } = useAccount();
+  // Shown after the account is deleted, or when deleting needs a fresh sign-in.
+  const [ending, setEnding] = useState<"deleted" | "sign_in_again" | null>(null);
+  const done = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    document.title = "Notification settings | Sneaker Signal";
+    document.title = "Settings | Sneaker Signal";
   }, []);
+  useEffect(() => {
+    if (ending === "deleted") done.current?.focus();
+    if (ending === "sign_in_again") showSignInForm();
+  }, [ending]);
+  const signOutThen = (next: "deleted" | "sign_in_again") => {
+    // Local only: the account may already be gone, and other devices sign out on their own.
+    void supabase?.auth.signOut({ scope: "local" }).finally(() => setEnding(next));
+  };
+
   // Someone whose sign-in link failed needs the form, which says why.
   useEffect(() => {
     if (signInLinkError && !checking && !user) showSignInForm();
     // Only when the page first settles, not after a later sign-out.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [checking]);
+
+  if (ending === "deleted")
+    return (
+      <main className="app-shell">
+        <header className="topbar">
+          <Wordmark href={routePaths.home} />
+        </header>
+        <article className="legal-page">
+          <h1 ref={done} tabIndex={-1}>
+            Your account has been deleted.
+          </h1>
+          <p>
+            <a href={routePaths.home}>Back to releases</a>
+          </p>
+        </article>
+        <SiteFooter />
+      </main>
+    );
 
   return (
     <main className="app-shell">
@@ -153,7 +185,10 @@ export function NotificationSettings() {
         </a>
       </header>
       <article className="legal-page">
-        <h1>Notification settings</h1>
+        <h1>Settings</h1>
+        {ending === "sign_in_again" && !user && (
+          <p role="alert">{deletionMessages.sign_in_again}</p>
+        )}
         <p>We are not sending reminder emails yet. Your choices are saved for when they start.</p>
         {user && (
           <>
@@ -161,6 +196,11 @@ export function NotificationSettings() {
               Signed in as <strong className="settings-email">{user.email}</strong>
             </p>
             <PreferencesForm key={user.id} />
+            <DeleteAccount
+              email={user.email ?? "your account"}
+              onDeleted={() => signOutThen("deleted")}
+              onSignInAgain={() => signOutThen("sign_in_again")}
+            />
           </>
         )}
         {checking && <p role="status">Checking your account...</p>}
