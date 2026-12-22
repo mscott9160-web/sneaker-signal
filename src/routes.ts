@@ -4,6 +4,7 @@ export const routePaths = {
   notifications: "/settings/notifications",
   privacy: "/privacy",
   terms: "/terms",
+  unsubscribe: "/unsubscribe",
 } as const;
 
 export type Route = keyof typeof routePaths;

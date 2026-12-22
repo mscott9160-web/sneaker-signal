@@ -180,7 +180,16 @@ The scheduler sends only `Content-Type: application/json` and the protected `x-r
 
 To disable delivery immediately, disable or unschedule `sneaker-signal-send-release-reminders` in Dashboard -> Integrations -> Cron, or run `select cron.unschedule('sneaker-signal-send-release-reminders');`. To revoke invocation access, rotate or remove `REMINDER_FUNCTION_SECRET` from the Edge Function, then rotate or remove the matching Vault secret with `select vault.delete_secret('<vault-secret-id>');` after looking up its id by name. Do not delete a secret by guessing its id. Re-enable only after a new pair has been configured and the dry-run procedure has passed again. Existing in-flight HTTP requests may finish; disabling the cron job prevents future invocations.
 
-Reminders require a saved release with `editorial_status = 'published'`, `status = 'confirmed'`, a valid future `release_at`, enabled email preferences, and a selected positive reminder hour. Postponed, cancelled, sold-out, and expired releases are excluded. Invalid preference timezones fall back to the release timezone, then UTC. Production sends fail closed without `APP_URL`; the email includes `/settings/notifications` as the preferences/unsubscribe destination.
+Reminders require a saved release with `editorial_status = 'published'`, `status = 'confirmed'`, a valid future `release_at`, email turned on with a recorded yes (`email_consent_at`), and a selected positive reminder hour. Postponed, cancelled, sold-out, and expired releases are excluded. Invalid preference timezones fall back to the release timezone, then UTC. Production sends fail closed without `APP_URL`.
+
+Email is opt-in (owner decision, 2026-12-22, migration `202612220001`). New accounts start with every email off, and the database records when someone says yes. Every reminder has a `/settings/notifications` link, a `/unsubscribe?token=` link that asks before changing anything, and `List-Unsubscribe` plus `List-Unsubscribe-Post` headers. Those headers point to the `unsubscribe` function, which mail apps call with one click. That function accepts only POST, so a link scanner opening it changes nothing.
+
+Before turning reminders on:
+
+1. Deploy `unsubscribe` with `--no-verify-jwt`, and redeploy `send-release-reminders`.
+2. Get the owner's approval for the privacy page's email section, and add Resend to its list of providers.
+3. Set `VITE_REMINDERS_LIVE=true` in Vercel and redeploy. Only then does the site ask "Want an email before it drops?" after a save.
+4. Send one real reminder to the owner's own inbox, and check that both unsubscribe routes work, before setting `DRY_RUN=false` (the owner sets it).
 
 A reminder is sent once per planned send time, so a rescheduled release gets a new one. A failed send is retried on later hourly runs until it succeeds, reaches 3 attempts, or the release launches, and every attempt carries the same Resend idempotency key. Only the 24-hour and 1-hour reminders can be stored. A release whose time is not announced gets only the 24-hour reminder. Reads go page by page, so more than 1,000 saves are all included.
 

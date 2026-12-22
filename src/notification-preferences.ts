@@ -4,8 +4,8 @@ export type Preferences = Omit<NotificationPreferences, "user_id" | "updated_at"
 
 /** Matches the database defaults for a new account. */
 export const defaultPreferences: Preferences = {
-  email_enabled: true,
-  digest_enabled: true,
+  email_enabled: false,
+  digest_enabled: false,
   restock_enabled: false,
   reminder_hours: [24, 1],
   timezone: "America/New_York",
