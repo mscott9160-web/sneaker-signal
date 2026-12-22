@@ -21,7 +21,8 @@ npm run build         # tsc -b && vite build
 ```
 
 CI (`.github/workflows/ci.yml`) runs these four, plus a `database` job that runs
-`scripts/test-db.sh` against a local Supabase stack. Run `npm run format` before committing;
+`scripts/test-db.sh` and a `browser` job that runs `scripts/test-browser.sh`, both against a local
+Supabase stack. Run `npm run format` before committing;
 CI fails on formatting.
 
 Local database only, and requires Docker Desktop:
@@ -31,6 +32,7 @@ npx supabase start
 npx supabase db lint
 npx supabase db reset   # never with --linked
 bash scripts/test-db.sh # lint, SQL tests, and the publish-to-visitor test
+bash scripts/test-browser.sh # e2e/ in Chrome: saving, opt-in, unsubscribe, deletion, release desk
 bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the LOCAL database
 ```
 
@@ -80,6 +82,8 @@ bash scripts/restore-drill.sh <backup folder> # replaces, checks, then wipes the
   and `reminder.ts`.
 - `supabase/tests/`: opt-in end-to-end tests for publishing, saving, and notification settings.
   `npm test` skips them; `scripts/test-db.sh` runs them.
+- `e2e/`: browser tests, sharing `e2e/helpers.cjs`. They refuse to run unless the site and database
+  are local, and delete their own test rows.
 
 ## Docs
 
